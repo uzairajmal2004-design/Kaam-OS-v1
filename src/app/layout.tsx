@@ -11,14 +11,14 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Kaam OS',
-    template: '%s · Kaam OS',
+    default: 'Aashi',
+    template: '%s · Aashi',
   },
-  description: 'Apna kaam, tasks aur projects manage karne wali app.',
-  applicationName: 'Kaam OS',
+  description: 'Aashi — aap ka personal AI assistant, tasks aur projects sab aik jagah.',
+  applicationName: 'Aashi',
   appleWebApp: {
     capable: true,
-    title: 'Kaam OS',
+    title: 'Aashi',
     statusBarStyle: 'default',
   },
   icons: {

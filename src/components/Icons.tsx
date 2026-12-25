@@ -284,3 +284,43 @@ export function IconList(props: IconProps) {
     </Svg>
   );
 }
+
+export function IconMic(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="9" y="2.5" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
+      <path d="M12 17.5V21" />
+      <path d="M8.5 21h7" />
+    </Svg>
+  );
+}
+
+export function IconSend(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 19V5" />
+      <path d="m6 11 6-6 6 6" />
+    </Svg>
+  );
+}
+
+export function IconVolume(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M11 5 6.5 9H3v6h3.5L11 19Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 6a8.5 8.5 0 0 1 0 12" />
+    </Svg>
+  );
+}
+
+export function IconVolumeX(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M11 5 6.5 9H3v6h3.5L11 19Z" />
+      <path d="m16 9.5 5 5" />
+      <path d="m21 9.5-5 5" />
+    </Svg>
+  );
+}

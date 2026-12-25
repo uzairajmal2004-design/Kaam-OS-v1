@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Kaam OS',
-    short_name: 'Kaam OS',
-    description: 'Apna kaam, tasks aur projects manage karne wali app.',
+    name: 'Aashi',
+    short_name: 'Aashi',
+    description: 'Aashi — aap ka personal AI assistant, tasks aur projects sab aik jagah.',
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',

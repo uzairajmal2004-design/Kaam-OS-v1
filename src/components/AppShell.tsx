@@ -13,6 +13,7 @@ import {
   IconGrid,
   IconHome,
   IconLogout,
+  IconMic,
   IconSettings,
   IconStorefront,
   IconTag,
@@ -21,9 +22,10 @@ import {
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
-const TABS: { href: string; label: string; icon: IconComponent }[] = [
+const TABS: { href: string; label: string; icon: IconComponent; highlight?: boolean }[] = [
   { href: '/dashboard', label: 'Dashboard', icon: IconHome },
   { href: '/my-tasks', label: 'My Tasks', icon: IconCheckCircle },
+  { href: '/aashi', label: 'Aashi', icon: IconMic, highlight: true },
   { href: '/projects', label: 'Projects', icon: IconFolder },
 ];
 
@@ -96,11 +98,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-frame">
       <header className="app-header">
-        <Link href="/dashboard" className="brand" aria-label="Kaam OS Dashboard">
+        <Link href="/dashboard" className="brand" aria-label="Aashi Dashboard">
           <BrandMark size={38} />
           <span className="brand-text">
-            <span className="brand-name">Kaam OS</span>
-            <span className="brand-tag">Personal work OS</span>
+            <span className="brand-name">Aashi</span>
+            <span className="brand-tag">Aap ki AI assistant</span>
           </span>
         </Link>
 
@@ -122,8 +124,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`tab-btn${isActive ? ' active' : ''}`}
+              className={`tab-btn${isActive ? ' active' : ''}${tab.highlight ? ' tab-aashi' : ''}`}
               aria-current={isActive ? 'page' : undefined}
+              aria-label={tab.highlight ? 'Aashi — voice assistant' : undefined}
             >
               <span className="tab-icon">
                 <Icon />

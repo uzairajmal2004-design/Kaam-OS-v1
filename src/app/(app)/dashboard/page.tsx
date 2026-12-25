@@ -59,7 +59,7 @@ export default async function DashboardPage() {
         </div>
         <span className="hero-eyebrow">
           <IconSparkles />
-          Kaam OS
+          Aashi
         </span>
         <h2>
           Aap ka kaam,

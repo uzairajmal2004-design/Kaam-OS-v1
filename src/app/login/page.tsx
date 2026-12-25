@@ -30,8 +30,8 @@ export default async function LoginPage() {
           <span className="login-logo-ring">
             <BrandMark size={64} />
           </span>
-          <h1 id="login-title">Kaam OS</h1>
-          <p>Apna kaam, tasks aur projects — sab aik jagah.</p>
+          <h1 id="login-title">Aashi</h1>
+          <p>Aap ka kaam, awaaz aur AI — sab aik jagah.</p>
         </div>
 
         <LoginForm />
@@ -42,7 +42,7 @@ export default async function LoginPage() {
         </div>
       </section>
 
-      <p className="login-footer">Kaam OS · Aap ka kaam, aik jagah</p>
+      <p className="login-footer">Aashi · Aap ki personal AI assistant</p>
     </main>
   );
 }

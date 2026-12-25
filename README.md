@@ -1,6 +1,6 @@
-# Kaam OS (Next.js)
+# Aashi (Next.js)
 
-Kaam OS ka naya mobile-app jaisa version — Next.js (App Router) + Supabase ke saath, Vercel par deploy karne ke liye tayyar.
+Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai jo awaaz sun kar jawab deta hai, tasks chalata hai, mausam aur web search karta hai, aur `ravaluxe.com` ke aaj ke visitors/orders batata hai.
 
 Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai.
 
@@ -8,29 +8,128 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 
 - **Password login** — wahi `APP_PASSWORD`; login ke baad 30 din tak `httpOnly` signed session cookie rehti hai.
 - **Wahi sections** — Dashboard, My Tasks, Projects, Burraq, Ravaluxe, Custom Products, Settings.
+- **Naya Aashi tab** — bottom nav ke beech mein mic button; `/aashi` page par voice + text assistant.
 - **My Tasks** — task add, edit, done/pending toggle, delete (confirmation ke saath) — sab kuch Supabase mein save hota hai. Koi task khali nahi ho sakta.
 - **Dashboard** — Supabase tasks se total / done / baqi ka khulasa, progress bar, pending tasks aur My Tasks shortcut.
 - **Mobile app design** — bottom navigation, "More" bottom sheet, toast messages, smooth animations, desktop par beech mein mobile-width frame.
 - **Wahi Supabase table `tasks`** — columns `id, title, done, created_at`. Table ya data ko rename/delete nahi kiya jata; purana data waise hi dikhta hai.
-- **Secret key sirf server par** — Supabase secret key aur password sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
+- **Secret keys sirf server par** — Supabase secret key, password aur AI/Ravaluxe keys sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
+
+## Aashi voice assistant kya kar sakti hai
+
+- **Mic se bolo, jawab sunein** — browser ke Web Speech API se voice input aur text-to-speech jawab (free, koi paid voice service nahi). Voice kaam karne ke liye Chrome aur microphone permission chahiye; agar voice support na ho ya mic na mile to neeche **likh kar** bhej sakte hain.
+- **Mausam** — Open-Meteo (free, **koi API key nahi**). Default city `Lahore` hai; badalna ho to `AASHI_DEFAULT_CITY` set karein. "Karachi ka mausam" jaisi baat bhi samajhti hai.
+- **Web search** — Tavily free key ho to Tavily use hota hai (1,000 credits/month, sab se reliable). Key na ho to free keyless fallback: pehle DuckDuckGo HTML, phir Mwmbl (open-source search index). Ye dono unofficial hain aur kabhi limited/block ho sakte hain, is liye Tavily key lagana behtar hai. General knowledge ke sawal bina search ke bhi jawab deti hai.
+- **Tasks** — `list_tasks`, `add_task`, `update_task`, `set_task_done`, `delete_task`. Delete se pehle Aashi confirmation poochti hai; "haan" bolne par hi delete hota hai.
+- **Ravaluxe.com stats** — "aaj kitne visitors / orders aaye?" ka jawab:
+  - **Orders** — WooCommerce REST API se (read-only consumer key/secret chahiye).
+  - **Visitors** — Google Analytics 4 Data API se (service account ko GA4 property par Viewer access chahiye).
+  - Dono alag alag connect hote hain; jo connect nahi hua Aashi bata deti hai ke uski setting missing hai.
+- **Sections kholna** — "My Tasks kholo", "Ravaluxe kholo" par Aashi page open kar deti hai.
+- **Chat history** — sirf aap ke browser ke `localStorage` mein rehti hai (Supabase mein nahi); "Saaf karein" button se delete.
 
 ## Zaroori baatein (security)
 
 - `.env.local` mein asli secrets hain. Ye file `.gitignore` mein hai — **kabhi GitHub par upload na karein**.
-- Supabase secret key (`sb_secret_...` ya `service_role`) ko **`NEXT_PUBLIC_` prefix kabhi na lagayen**; warna wo browser mein chali jayegi.
-- Publishable key (`sb_publishable_...`) use **na karein**; wo RLS ki wajah se permission error degi.
-- Password change karne par sab existing sessions khud logout ho jaten hain (session cookie `APP_PASSWORD` se sign hoti hai).
-- Agar kabhi secret key leak ho jaye to Supabase mein key rotate karein, phir `.env.local` aur Vercel env var update karke redeploy karein.
+- Kisi bhi key ko **`NEXT_PUBLIC_` prefix kabhi na lagayen**; warna wo browser mein chali jayegi.
+- Ravaluxe ke liye sirf **read-only** WooCommerce keys banayen.
+- Secrets kabhi chat mein paste na karein; sirf `.env.local` aur Vercel env vars mein rakhein.
+- Publishable Supabase key (`sb_publishable_...`) use **na karein**; RLS ki wajah se permission error degi.
+- Password change karne par sab existing sessions khud logout ho jaten hain.
+- Agar kabhi koi key leak ho jaye to usay usi service mein rotate/revoke karein, phir `.env.local` aur Vercel update karke redeploy karein.
 
 ## Env variables
 
-| Naam | Kahan se | Note |
+| Naam | Kahan se | Zaroori? |
 | --- | --- | --- |
-| `APP_PASSWORD` | Aap khud chunte hain (purana wala) | Login password |
-| `SUPABASE_URL` | Supabase > Project Settings > API | Project URL |
-| `SUPABASE_KEY` | Supabase > Project Settings > API Keys | Secret key (server-only) |
+| `APP_PASSWORD` | Aap khud chunte hain (purana wala) | Haan |
+| `SUPABASE_URL` | Supabase > Project Settings > API | Haan |
+| `SUPABASE_KEY` | Supabase > Project Settings > API Keys (secret key) | Haan |
+| `AI_API_KEY` | Free Gemini key: https://aistudio.google.com/apikey | Haan (Aashi ke liye) |
+| `AI_BASE_URL` | Default `https://generativelanguage.googleapis.com/v1beta/openai` | Nahi |
+| `AI_MODEL` | Default `gemini-3.5-flash-lite` (stable, free tier) | Nahi |
+| `TAVILY_API_KEY` | Free key: https://www.tavily.com (1,000 credits/month) | Nahi (behtar search ke liye) |
+| `AASHI_DEFAULT_CITY` | Aap ka shehar, misaal `Lahore` | Nahi |
+| `WOOCOMMERCE_URL` | Default `https://ravaluxe.com` | Nahi |
+| `WOOCOMMERCE_CONSUMER_KEY` | WordPress admin > WooCommerce > Settings > Advanced > REST API (Read) | Ravaluxe orders ke liye |
+| `WOOCOMMERCE_CONSUMER_SECRET` | Upar wali key ke saath | Ravaluxe orders ke liye |
+| `GA4_PROPERTY_ID` | GA4 Admin > Property settings (numbers wali ID) | Visitors ke liye |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Google Cloud service account JSON ka `client_email` | Visitors ke liye |
+| `GOOGLE_PRIVATE_KEY` | Usi JSON ka `private_key` | Visitors ke liye |
 
-Local computer par ye values pehle se `.env.local` mein mojood hain. `.env.example` sirf namoona hai.
+Local computer par purani 3 values pehle se `.env.local` mein hain — bas nayi values neeche add karein. `.env.example` mein sab namoonay mojood hain.
+
+> Note: Vercel ke Environment Variables box mein values ke gird **quotes na lagayen** — sirf asli value paste karein.
+> Shortcut: sirf `GEMINI_API_KEY` ya `GROQ_API_KEY` set ho to bhi Aashi chal jati hai (agar `AI_API_KEY` khali ho).
+
+## Free keys kaise lein (step by step)
+
+### 1. AI key (zaroori) — Gemini ya Groq
+
+**Gemini (default, recommended):**
+1. https://aistudio.google.com/apikey kholein aur Google account se login karein.
+2. **Create API key** dabayen, project select karein, key copy karein.
+3. `.env.local` mein `AI_API_KEY=...` add karein. `AI_BASE_URL` aur `AI_MODEL` ki zaroorat nahi (defaults theek hain).
+4. Vercel par bhi wahi `AI_API_KEY` add karein.
+
+Gemini free tier ke rate limits AI Studio mein project ke saath nazar aate hain. Limit par Aashi saaf message deti hai. Default model `gemini-3.5-flash-lite` hai (stable, tez, free tier "Free of charge"). Agar kabhi model unavailable ho to `AI_MODEL` set karein — misaal `gemini-3-flash-preview` ya `gemini-helium` (dono free tier par free hain, docs ke mutabiq).
+
+**Groq (optional alternative):**
+1. https://console.groq.com se login karke **API Keys** se free key banayen.
+2. Env set karein:
+   ```env
+   AI_API_KEY=gsk_...
+   AI_BASE_URL=https://api.groq.com/openai/v1
+   AI_MODEL=openai/gpt-oss-120b
+   ```
+   Groq free tier par daily request limit kam hoti hai; limit par doosra model/provider try karein.
+
+### 2. Tavily key (optional) — behtar web search
+
+1. https://www.tavily.com par free signup karein (card ki zaroorat nahi, 1,000 credits/month).
+2. Dashboard se API key copy karke `TAVILY_API_KEY=...` add karein.
+3. Key na bhi ho to search DuckDuckGo → Mwmbl ke keyless fallback se try hoti hai, lekin ye unofficial hain aur block ho sakte hain — Tavily zyada reliable hai.
+
+### 3. Mausam — koi key nahi
+
+Open-Meteo free hai. Sirf chahain to `AASHI_DEFAULT_CITY=Karachi` (ya apna shehar) set karein; warna `Lahore` use hoga.
+
+### 4. Ravaluxe orders — WooCommerce read-only keys
+
+`ravaluxe.com` WordPress + WooCommerce par hai. Orders ke liye:
+1. WordPress admin (`https://ravaluxe.com/wp-admin`) mein login karein.
+2. **WooCommerce > Settings > Advanced > REST API > Add key**.
+3. Description: `Aashi stats`; User: apna admin user; **Permissions: Read**.
+4. **Generate API key** → `Consumer key` (`ck_...`) aur `Consumer secret` (`cs_...`) copy karein.
+5. `.env.local` mein:
+   ```env
+   WOOCOMMERCE_CONSUMER_KEY=ck_...
+   WOOCOMMERCE_CONSUMER_SECRET=cs_...
+   ```
+   `WOOCOMMERCE_URL` default `https://ravaluxe.com` hai, badalne ki zaroorat nahi.
+6. Vercel env vars mein bhi add karein aur redeploy karein.
+
+> WordPress admin access kisi aur ke paas ho to unse ye read-only keys mangwa lein. Keys chat mein paste na karein.
+
+### 5. Ravaluxe visitors — GA4 + service account
+
+`ravaluxe.com` par Google Analytics (gtag) laga hua hai, is liye GA4 se "aaj ke active users" mil sakte hain. Setup (free):
+1. **GA4 property ID**: analytics.google.com > **Admin > Property settings** — numeric Property ID copy karein (misaal `123456789`), ye `G-XXXX` measurement ID nahi hai.
+2. **Google Cloud**: https://console.cloud.google.com par project banayen (ya mojooda chunein).
+3. **APIs & Services > Library** mein **Google Analytics Data API** enable karein.
+4. **IAM & Admin > Service Accounts > Create service account** (naam `aashi-ga4`).
+5. Us service account par click karein > **Keys > Add key > Create new key > JSON** — JSON file download hogi. Us mein se `client_email` aur `private_key` copy karein.
+6. GA4 mein **Admin > Property access management > Add users** — service account ki `client_email` ko **Viewer** permission dein.
+7. `.env.local` mein:
+   ```env
+   GA4_PROPERTY_ID=123456789
+   GOOGLE_SERVICE_ACCOUNT_EMAIL=aashi-ga4@your-project.iam.gserviceaccount.com
+   GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----\n"
+   ```
+   Private key ko ek hi line mein `\n` ke saath rakhna theek hai (code khud newlines bana deta hai), ya asli multi-line quotes mein bhi chal jayegi.
+8. Vercel env vars mein bhi add karein aur redeploy karein.
+
+> Agar GA4 access kisi aur ke paas ho to unse property ID aur service account Viewer access mangwa lein.
 
 ## Local par chalayen
 
@@ -42,7 +141,13 @@ npm install
 npm run dev
 ```
 
-Browser kholein: http://localhost:3000
+Browser kholein: http://localhost:3000 — login karke bottom nav se **Aashi** tab kholein.
+
+Voice input ke liye:
+- **Chrome** use karein; pehli baar mic permission allow karein.
+- `http://localhost` ya `https://` zaroori hai (voice API isi par chalti hai).
+- Agar mic kaam na kare to usi page par neeche text box se likh kar bhejein — sab tools text se bhi chalte hain.
+- Windows par Urdu TTS voice na ho to English voice se Roman Urdu parh diya jayega; text jawab hamesha screen par mojood hota hai.
 
 Production build check:
 
@@ -57,107 +162,53 @@ Typecheck:
 npm run typecheck
 ```
 
-Agar `.env.local` dobara banana ho to `.env.example` copy karein aur asli values bharein. Agar kisi value mein `#`, `!`, ya space ho to usay quotes mein rakhna behtar hai, misaal:
-
-```env
-APP_PASSWORD="apna-password"
-SUPABASE_URL="https://your-project.supabase.co"
-SUPABASE_KEY="sb_secret_..."
-```
-
-> Note: Vercel ke Environment Variables box mein quotes **na** lagayen — sirf asli value paste karein.
+Agar `.env.local` dobara banana ho to `.env.example` copy karein aur asli values bharein. Kisi value mein `#`, `!`, space ya newline ho to usay quotes mein rakhein.
 
 ---
 
-## Vercel par deploy — step by step
+## Vercel par deploy / update
 
-### 1. GitHub par repository banayen
+App pehle se deploy hai. Nayi Aashi settings ke liye:
 
-1. https://github.com par login karein.
-2. Top-right **+** > **New repository**.
-3. Naam: `kaam-os` (ya koi bhi). **Private** rakhna behtar hai.
-4. **Create repository** dabayen (README/gitignore add na karein, khali repo rakhein).
+1. Vercel > apna project > **Settings > Environment Variables** kholein.
+2. Ye naye variables add karein (Production + Preview dono):
+   - `AI_API_KEY` (Sensitive)
+   - optional: `AI_BASE_URL`, `AI_MODEL`, `TAVILY_API_KEY` (Sensitive), `AASHI_DEFAULT_CITY`
+   - optional Ravaluxe: `WOOCOMMERCE_URL`, `WOOCOMMERCE_CONSUMER_KEY` (Sensitive), `WOOCOMMERCE_CONSUMER_SECRET` (Sensitive), `GA4_PROPERTY_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (Sensitive)
+3. Values ke gird quotes na lagayen.
+4. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
+5. Deploy ke baad live site kholein, login karein, **Aashi** tab kholein aur poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao".
 
-### 2. Local project GitHub par push karein
-
-Is folder mein terminal (PowerShell) kholein aur ek ek karke chalayen:
-
-```powershell
-cd C:\Users\saad\Downloads\Kaam-OS-v1
-git init
-git add .
-git status --short
-```
-
-`git status` ki list mein **`.env.local` nahi hona chahiye** (wo `.gitignore` ki wajah se chhupa rehta hai). Agar `.env.local` nazar aaye to ruk jayen aur pehle `.gitignore` check karein.
-
-```powershell
-git commit -m "Kaam OS Next.js app"
-git branch -M main
-git remote add origin https://github.com/<apna-username>/kaam-os.git
-git push -u origin main
-```
-
-(`<apna-username>` ki jagah apna GitHub username likhein. Push par GitHub login/token maanga ja sakta hai.)
-
-### 3. Vercel par import karein
-
-1. https://vercel.com par **Continue with GitHub** se login karein.
-2. **Add New... > Project** dabayen.
-3. `kaam-os` repository ke saamne **Import** dabayen. (Na dikhe to GitHub access grant karein.)
-4. Settings check karein:
-   - **Framework Preset:** Next.js (apne aap detect ho jayega)
-   - **Root Directory:** `./`
-   - **Build Command:** default (`next build`)
-   - **Output Directory:** default (`.next`)
-
-### 4. Environment Variables add karein
-
-"Environment Variables" section kholein aur ye teen entries add karein (Production + Preview dono ke liye):
-
-| Key | Value | Sensitive? |
-| --- | --- | --- |
-| `APP_PASSWORD` | Aap ka login password | Haan |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Nahi (ya Haan, farq nahi) |
-| `SUPABASE_KEY` | Supabase ki secret key (`sb_secret_...`) | **Haan** |
-
-- Key ke aakhir mein `_NEXT_PUBLIC` **na** lagayen.
-- Values ke ird gird quotes na lagayen.
-- **Sensitive** option on karne se value save hone ke baad wapas nazar nahi aati.
-
-### 5. Deploy karein
-
-1. **Deploy** dabayen aur build complete hone ka intezar karein (1–3 minute).
-2. **Congratulations** screen par **Visit** / domain link kholein (misaal: `https://kaam-os-xxxx.vercel.app`).
-
-### 6. Deploy ke baad test karein
-
-1. App khulne par login page aayega — apne `APP_PASSWORD` se login karein.
-2. Dashboard par purane Supabase tasks ka khulasa nazar aana chahiye (wahi data).
-3. **My Tasks** kholein: purana task mojood hoga. Naya test task add karein, edit karein, done karein, phir delete karein.
-4. Bottom nav se Projects, More sheet se Burraq / Ravaluxe / Custom Products / Settings kholein.
-5. Logout karke dobara login karein; browser refresh par bhi login bacha rehna chahiye.
-6. Mobile browser mein khol kar menu se **Add to Home Screen** karein — app jaisa standalone khulega.
-
-### 7. Aage ke updates
-
-Code badalne ke baad:
+Code update karne ke liye:
 
 ```powershell
 git add .
-git commit -m "kya badla"
+git commit -m "Aashi voice assistant"
 git push
 ```
 
-Vercel khud naya deploy bana dega. Env vars badalne hon to Vercel > Project > **Settings > Environment Variables** mein edit karein aur **Deployments > Redeploy** dabayen (env changes sirf naye deployment par lagte hain).
+Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL kholta hai, is liye dobara kholne/refresh karne par naya version aa jata hai. Env vars badalne par hamesha **Redeploy** karein.
 
----
+### Vercel settings check
+
+- **Framework Preset:** Next.js
+- **Root Directory:** `./`
+- **Build Command:** default (`next build`)
+- **Output Directory:** default (`.next`)
+- **Node.js Version:** 20.x ya naya (project `engines` `>=20.9.0`)
 
 ## Common problems
 
-- **"APP_PASSWORD server par set nahi hai"** — Local: `.env.local` check karein aur dev server restart karein. Vercel: Environment Variables mein `APP_PASSWORD` add karke redeploy karein.
-- **"Database se baat nahi ho rahi"** — `SUPABASE_URL` / `SUPABASE_KEY` galat hain, key publishable hai (secret key chahiye), ya internet/Supabase project issue hai. Vercel env update ke baad redeploy zaroori hai.
-- **Login ke baad phir login maange** — Site ko `https://` par kholein (Vercel URL). Local par `http://localhost:3000` theek hai.
+- **"AI_API_KEY set nahi hai"** — `.env.local` mein key add karke dev server restart karein; Vercel par variable add karke **Redeploy** karein.
+- **"AI_API_KEY galat lag rahi hai"** — key copy-paste check karein; Gemini key `AIza...`, Groq key `gsk_...`. Quotes ya extra space na hon.
+- **"AI ki free limit poori ho gayi"** — free tier ki daily/minute limit; thodi der baad try karein ya doosra provider/model set karein (Groq/Gemini).
+- **Voice sunai nahi deti / mic error** — Chrome use karein, mic permission allow karein, sirf ek tab mein mic khula rakhein. Ya text se likh kar bhejein.
+- **"Visitors ka data connected nahi"** — GA4 wale 3 env vars add karein aur redeploy karein; service account ko GA4 property par **Viewer** access zaroori hai.
+- **"Orders ka data connected nahi"** — WooCommerce consumer key/secret add karein; key banate waqt permission **Read** ho.
+- **WooCommerce 401** — key/secret galat ya revoke ho gayi; nayi read-only key banayen.
+- **GA4 403** — service account email ko GA4 property mein Viewer add nahi kiya gaya.
+- **"Database se baat nahi ho rahi"** — `SUPABASE_URL` / `SUPABASE_KEY` check karein; secret key honi chahiye, publishable nahi.
+- **Login ke baad phir login maange** — site ko `https://` par kholein (local par `http://localhost:3000` theek hai).
 - **Local par port busy ho** — `npm run dev -- -p 3005` istemal karein.
 - **Purana data nazar nahi aa raha** — Confirm karein ke Vercel wale `SUPABASE_URL` / `SUPABASE_KEY` usi Supabase project ke hain jismein purana `tasks` table hai. Is app ne koi table ya data delete nahi kiya.
 
@@ -166,21 +217,33 @@ Vercel khud naya deploy bana dega. Env vars badalne hon to Vercel > Project > **
 ```text
 src/
   app/
-    layout.tsx            Root layout, font, metadata, manifest
-    globals.css           Poori mobile-app design system
-    page.tsx              / -> /dashboard ya /login
-    login/                Login page + login server action
-    (app)/                Protected area (login zaroori)
-      layout.tsx          Session check + AppShell
-      actions.ts          Logout action
-      dashboard/          Khulasa (Supabase stats + pending tasks)
-      my-tasks/           Tasks page + add/edit/toggle/delete actions
+    layout.tsx              Root layout, font, Aashi metadata, manifest
+    globals.css             Poori mobile-app design system + Aashi styles
+    manifest.ts             PWA manifest (Aashi)
+    page.tsx                / -> /dashboard ya /login
+    login/                  Login page + login server action
+    api/assistant/route.ts  Authenticated Aashi API (voice/chat requests)
+    (app)/                  Protected area (login zaroori)
+      layout.tsx            Session check + AppShell
+      actions.ts            Logout action
+      dashboard/            Khulasa (Supabase stats + pending tasks)
+      my-tasks/             Tasks page + add/edit/toggle/delete actions
+      aashi/                Aashi voice assistant page
       projects/ burraq/ ravaluxe/ custom-products/ settings/
-  components/             AppShell, TasksBoard, LoginForm, icons, etc.
+  components/
+    AashiClient.tsx         Voice + chat UI (Web Speech API + TTS)
+    AppShell.tsx            Header + 5-tab bottom nav (Aashi beech mein)
+    TasksBoard.tsx, LoginForm.tsx, BrandMark.tsx, Icons.tsx, etc.
   lib/
-    auth.ts               Password check + signed session cookie
-    supabase.ts           Server-only Supabase admin client
-    tasks.ts              `tasks` table queries
+    auth.ts                 Password check + signed session cookie
+    supabase.ts             Server-only Supabase admin client
+    tasks.ts                `tasks` table queries
+    assistant/
+      agent.ts              Aashi system prompt + tool-calling loop
+      tools.ts              Tool definitions + executor
+      weather.ts            Open-Meteo weather (no key)
+      search.ts             Tavily / DuckDuckGo / Mwmbl web search
+      ravaluxe.ts           WooCommerce orders + GA4 visitors
 public/
-  icon.svg                App icon / favicon
+  icon.svg                  App icon / favicon (Aashi)
 ```
