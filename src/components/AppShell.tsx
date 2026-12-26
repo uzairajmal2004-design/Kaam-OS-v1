@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { logoutAction } from '@/app/(app)/actions';
 import BrandMark from './BrandMark';
+import AashiGlobalVoice from './aashi/AashiGlobalVoice';
+import { AashiVoiceProvider } from './aashi/AashiVoiceProvider';
 import {
   IconBriefcase,
   IconCheckCircle,
@@ -96,8 +98,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }, [sheetOpen]);
 
   return (
-    <div className="app-frame">
-      <header className="app-header">
+    <AashiVoiceProvider>
+      <div className="app-frame">
+        <header className="app-header">
         <Link href="/dashboard" className="brand" aria-label="Aashi Dashboard">
           <BrandMark size={38} />
           <span className="brand-text">
@@ -210,6 +213,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </section>
         </div>
       ) : null}
-    </div>
+
+      <AashiGlobalVoice />
+      </div>
+    </AashiVoiceProvider>
   );
 }

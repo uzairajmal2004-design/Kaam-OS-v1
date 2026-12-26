@@ -1855,91 +1855,74 @@ svg {
   font-size: 13.5px;
 }
 
-/* ---------- Aashi assistant ---------- */
+/* ---------- Aashi wake-word voice ---------- */
 
-.aashi-page {
-  gap: 14px;
-  padding-bottom: calc(var(--nav-height) + 116px + env(safe-area-inset-bottom));
-}
-
-.aashi-voice-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 18px 18px 16px;
-  overflow: hidden;
-  border-radius: 28px;
-  background: linear-gradient(145deg, #128573 0%, #0f6b5c 45%, #0a4640 100%);
-  box-shadow: 0 22px 44px -22px rgba(11, 79, 68, 0.8);
-  color: #ffffff;
-  text-align: center;
-}
-
-.aashi-voice-orbs span {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.aashi-voice-orbs span:first-child {
-  top: -70px;
-  right: -54px;
-  width: 180px;
-  height: 180px;
-  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 62%, transparent 72%);
-}
-
-.aashi-voice-orbs span:last-child {
-  bottom: -78px;
-  left: -52px;
-  width: 170px;
-  height: 170px;
-  background: radial-gradient(circle at 45% 35%, rgba(247, 201, 130, 0.34), transparent 68%);
-}
-
-.aashi-orb-btn {
+.aashi-orb-shell {
+  --orb-size: 150px;
+  --orb-ring-color: rgba(24, 160, 138, 0.28);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 112px;
-  height: 112px;
-  padding: 0;
-  border: 0;
+  flex: none;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  isolation: isolate;
+}
+
+.aashi-orb-xl {
+  --orb-size: clamp(208px, 59vw, 252px);
+}
+
+.aashi-orb-lg {
+  --orb-size: 162px;
+}
+
+.aashi-orb-md {
+  --orb-size: 120px;
+}
+
+.aashi-orb-sm {
+  --orb-size: 40px;
+}
+
+.aashi-orb-halo {
+  position: absolute;
+  inset: 5%;
+  z-index: -1;
   border-radius: 50%;
-  background: transparent;
-  color: #ffffff;
-  cursor: pointer;
-}
-
-.aashi-orb-btn:disabled {
-  cursor: default;
-}
-
-.aashi-orb {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
+  background: radial-gradient(
+    circle,
+    rgba(45, 202, 175, 0.38) 0%,
+    rgba(24, 160, 138, 0.14) 50%,
+    transparent 70%
+  );
+  filter: blur(18px);
+  opacity: 0.65;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
 }
 
 .aashi-orb-ring {
   position: absolute;
   border-radius: 50%;
+  pointer-events: none;
+  transition:
+    border-color 0.3s ease,
+    opacity 0.3s ease;
 }
 
 .aashi-orb-ring-one {
   inset: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border: 1.5px solid var(--orb-ring-color);
 }
 
 .aashi-orb-ring-two {
-  inset: 12px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.28);
-  animation: spin-slow 22s linear infinite;
+  inset: 13%;
+  border: 1.5px dashed var(--orb-ring-color);
+  opacity: 0.7;
+  animation: spin-slow 28s linear infinite;
 }
 
 .aashi-orb-core {
@@ -1947,20 +1930,26 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  width: 58%;
+  height: 58%;
+  border: 1px solid rgba(255, 255, 255, 0.38);
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.06));
+  background: radial-gradient(
+    circle at 32% 26%,
+    #55e1c8 0%,
+    #1c9f88 36%,
+    #0f6b5c 64%,
+    #073e37 100%
+  );
   box-shadow:
-    0 16px 34px -14px rgba(3, 28, 24, 0.7),
-    inset 0 0 24px rgba(255, 255, 255, 0.12);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+    0 0 0 8px rgba(24, 160, 138, 0.08),
+    0 18px 36px -14px rgba(8, 64, 56, 0.8),
+    inset 0 2px 10px rgba(255, 255, 255, 0.35),
+    inset 0 -10px 16px rgba(4, 48, 42, 0.36);
   color: #ffffff;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+    transform 0.24s ease,
+    box-shadow 0.3s ease;
 }
 
 .aashi-orb-core svg {
@@ -1968,84 +1957,81 @@ svg {
   height: 30px;
 }
 
-.aashi-orb-btn:hover:not(:disabled) .aashi-orb-core {
-  transform: scale(1.04);
+.aashi-orb-xl .aashi-orb-core svg {
+  width: 46px;
+  height: 46px;
 }
 
-.aashi-orb-btn:active:not(:disabled) .aashi-orb-core {
-  transform: scale(0.96);
+.aashi-orb-lg .aashi-orb-core svg {
+  width: 34px;
+  height: 34px;
 }
 
-.status-listening .aashi-orb-core {
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.48), rgba(24, 160, 138, 0.32) 60%, rgba(255, 255, 255, 0.08));
-  box-shadow:
-    0 0 0 10px rgba(255, 255, 255, 0.08),
-    0 16px 34px -14px rgba(3, 28, 24, 0.7);
+.aashi-orb-sm .aashi-orb-core svg {
+  width: 16px;
+  height: 16px;
 }
 
-.status-listening .aashi-orb-ring-one {
-  border-color: rgba(255, 255, 255, 0.46);
-  animation: aashi-pulse 1.6s ease-out infinite;
-}
-
-.status-listening .aashi-orb-ring-two {
-  border-color: rgba(255, 255, 255, 0.46);
-  animation-duration: 6s;
-}
-
-.status-thinking .aashi-orb-core {
-  animation: aashi-breathe 1.4s ease-in-out infinite;
-}
-
-.status-speaking .aashi-orb-core {
-  box-shadow:
-    0 0 0 8px rgba(255, 255, 255, 0.08),
-    0 16px 34px -14px rgba(3, 28, 24, 0.7);
-}
-
-.aashi-wave {
+.aashi-orb-shell .aashi-wave {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3.5px;
-  height: 30px;
+  gap: 4px;
+  height: 36px;
 }
 
-.aashi-wave i {
+.aashi-orb-shell .aashi-wave i {
   display: block;
   width: 4px;
-  height: 10px;
+  height: 40%;
   border-radius: 999px;
   background: #ffffff;
-  animation: aashi-wave 0.9s ease-in-out infinite;
+  opacity: 0.95;
+  animation: aashi-wave 0.95s ease-in-out infinite;
 }
 
-.aashi-wave i:nth-child(2) {
-  height: 16px;
+.aashi-orb-shell .aashi-wave i:nth-child(1) {
+  height: 38%;
+  animation-delay: -0.9s;
+}
+
+.aashi-orb-shell .aashi-wave i:nth-child(2) {
+  height: 64%;
   animation-delay: -0.7s;
 }
 
-.aashi-wave i:nth-child(3) {
-  height: 22px;
+.aashi-orb-shell .aashi-wave i:nth-child(3) {
+  height: 92%;
   animation-delay: -0.45s;
 }
 
-.aashi-wave i:nth-child(4) {
-  height: 15px;
+.aashi-orb-shell .aashi-wave i:nth-child(4) {
+  height: 60%;
   animation-delay: -0.2s;
 }
 
-.aashi-wave i:nth-child(5) {
-  height: 9px;
+.aashi-orb-shell .aashi-wave i:nth-child(5) {
+  height: 36%;
   animation-delay: -0.6s;
 }
 
-.aashi-orb-dots {
+.aashi-orb-xl .aashi-wave {
+  gap: 5px;
+  height: 54px;
+}
+
+.aashi-orb-xl .aashi-wave i {
+  width: 6px;
+}
+
+.aashi-orb-shell .aashi-orb-dots {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
 }
 
-.aashi-orb-dots i {
+.aashi-orb-shell .aashi-orb-dots i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -2053,359 +2039,289 @@ svg {
   animation: aashi-dot 1.2s ease-in-out infinite;
 }
 
-.aashi-orb-dots i:nth-child(2) {
+.aashi-orb-xl .aashi-orb-dots {
+  gap: 7px;
+}
+
+.aashi-orb-xl .aashi-orb-dots i {
+  width: 8px;
+  height: 8px;
+}
+
+.aashi-orb-shell .aashi-orb-dots i:nth-child(2) {
   animation-delay: 0.18s;
 }
 
-.aashi-orb-dots i:nth-child(3) {
+.aashi-orb-shell .aashi-orb-dots i:nth-child(3) {
   animation-delay: 0.36s;
 }
 
-.aashi-status {
-  position: relative;
-  margin: 10px 0 0;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+.aashi-orb-shell.is-listening .aashi-orb-core {
+  box-shadow:
+    0 0 0 11px rgba(69, 216, 190, 0.12),
+    0 18px 40px -12px rgba(10, 100, 86, 0.85),
+    inset 0 2px 12px rgba(255, 255, 255, 0.4),
+    inset 0 -10px 16px rgba(4, 48, 42, 0.32);
 }
 
-.aashi-status-hint {
-  position: relative;
-  max-width: 292px;
-  min-height: 19px;
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.78);
+.aashi-orb-shell.is-listening .aashi-orb-halo {
+  opacity: 1;
+  animation: aashi-breathe 2.6s ease-in-out infinite;
 }
 
-.aashi-interim {
-  font-weight: 700;
-  color: #ffffff;
+.aashi-orb-shell.is-listening .aashi-orb-ring-one {
+  border-color: rgba(88, 229, 204, 0.6);
+  animation: aashi-ring-out 2.1s ease-out infinite;
 }
 
-.aashi-support-note {
-  position: relative;
-  margin: 8px 0 0;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  background: rgba(6, 36, 31, 0.28);
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.9);
+.aashi-orb-shell.is-listening .aashi-orb-ring-two {
+  border-color: rgba(88, 229, 204, 0.34);
+  animation-duration: 9s;
 }
 
-.aashi-controls {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
+.aashi-orb-shell.is-thinking .aashi-orb-core {
+  animation: aashi-breathe 1.5s ease-in-out infinite;
 }
 
-.aashi-control-pill,
-.aashi-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background-color: rgba(6, 36, 31, 0.26);
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.15s ease,
-    opacity 0.18s ease;
+.aashi-orb-shell.is-thinking .aashi-orb-ring-two {
+  border-color: rgba(247, 201, 130, 0.42);
+  animation-duration: 5s;
 }
 
-.aashi-control-pill svg {
-  width: 15px;
-  height: 15px;
-  opacity: 0.92;
+.aashi-orb-shell.is-speaking .aashi-orb-core {
+  animation: aashi-orb-speak 1.1s ease-in-out infinite;
+  box-shadow:
+    0 0 0 10px rgba(247, 201, 130, 0.1),
+    0 20px 42px -12px rgba(10, 100, 86, 0.9),
+    inset 0 2px 12px rgba(255, 255, 255, 0.42),
+    inset 0 -10px 16px rgba(4, 48, 42, 0.3);
 }
 
-.aashi-control-pill:hover:not(:disabled),
-.aashi-select:hover {
-  border-color: rgba(255, 255, 255, 0.32);
-  background-color: rgba(6, 36, 31, 0.4);
+.aashi-orb-shell.is-speaking .aashi-orb-ring-one {
+  border-color: rgba(247, 201, 130, 0.58);
+  animation: aashi-ring-out 1.7s ease-out infinite;
 }
 
-.aashi-control-pill:active:not(:disabled) {
-  transform: scale(0.97);
+.aashi-orb-shell.is-speaking .aashi-orb-halo {
+  opacity: 0.95;
+  background: radial-gradient(
+    circle,
+    rgba(247, 201, 130, 0.32) 0%,
+    rgba(24, 160, 138, 0.14) 50%,
+    transparent 70%
+  );
 }
 
-.aashi-control-pill:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.aashi-orb-shell.is-speaking .aashi-wave i {
+  animation-duration: 0.72s;
 }
 
-.aashi-clear-btn {
-  width: 36px;
-  padding: 0;
-  justify-content: center;
+.aashi-orb-sm .aashi-orb-halo {
+  inset: -6%;
+  filter: blur(7px);
+  opacity: 0.5;
 }
 
-.aashi-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 28px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 11px;
+.aashi-orb-sm .aashi-orb-ring-one {
+  inset: 1px;
+  border-width: 1px;
 }
 
-.aashi-select option {
-  background: #ffffff;
-  color: #10241f;
-}
-
-.aashi-suggestions {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 2px 0 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.aashi-suggestions::-webkit-scrollbar {
+.aashi-orb-sm .aashi-orb-ring-two {
   display: none;
 }
 
-.aashi-chip {
-  flex: none;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--ink-soft);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    border-color 0.16s ease,
-    color 0.16s ease,
-    background-color 0.16s ease,
-    transform 0.12s ease,
-    opacity 0.16s ease;
+.aashi-orb-sm .aashi-orb-core {
+  width: 78%;
+  height: 78%;
+  border-width: 1px;
+  box-shadow:
+    0 6px 14px -6px rgba(8, 64, 56, 0.72),
+    inset 0 1px 4px rgba(255, 255, 255, 0.3);
 }
 
-.aashi-chip:hover:not(:disabled) {
-  border-color: rgba(15, 107, 92, 0.3);
-  background: #ffffff;
-  color: var(--primary-strong);
-}
-
-.aashi-chip:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.aashi-chip:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.aashi-chat {
-  display: flex;
-  flex-direction: column;
+.aashi-page {
   gap: 14px;
+  padding-bottom: calc(var(--nav-height) + 100px + env(safe-area-inset-bottom));
 }
 
-.aashi-welcome {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 14px;
-  border-radius: 22px;
-}
-
-.aashi-welcome-avatar,
-.aashi-msg-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 11px;
-  background: linear-gradient(145deg, #18a08a, #0f6b5c);
-  box-shadow: 0 6px 12px -6px rgba(15, 107, 92, 0.7);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.aashi-welcome-name {
-  margin: 1px 0 0;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  color: var(--primary-strong);
-}
-
-.aashi-welcome-text {
-  margin: 4px 0 0;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.55;
-  color: var(--ink-soft);
-}
-
-.aashi-messages {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.aashi-msg {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  max-width: 100%;
-  animation: task-in 0.25s ease both;
-}
-
-.aashi-msg-user {
-  justify-content: flex-end;
-}
-
-.aashi-msg-assistant {
-  justify-content: flex-start;
-}
-
-.aashi-bubble {
+.aashi-stage {
   position: relative;
-  max-width: min(82%, 330px);
-  padding: 11px 14px;
-  border-radius: 20px;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.55;
-}
-
-.aashi-bubble p {
-  margin: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.aashi-msg-user .aashi-bubble {
-  border-bottom-right-radius: 7px;
-  background: linear-gradient(140deg, #128573 0%, #0f6b5c 100%);
-  box-shadow: 0 10px 20px -12px rgba(11, 79, 68, 0.65);
-  color: #ffffff;
-}
-
-.aashi-msg-assistant .aashi-bubble {
-  padding-right: 38px;
-  border: 1px solid var(--border);
-  border-bottom-left-radius: 7px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--ink);
-}
-
-.aashi-replay {
-  position: absolute;
-  right: 7px;
-  bottom: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted-light);
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    opacity 0.15s ease;
-}
-
-.aashi-replay svg {
-  width: 15px;
-  height: 15px;
-}
-
-.aashi-replay:hover:not(:disabled) {
-  background: var(--primary-tint);
-  color: var(--primary-strong);
-}
-
-.aashi-replay:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.aashi-bubble-typing {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 13px 15px !important;
-}
-
-.typing-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted-light);
-  animation: aashi-dot 1.1s ease-in-out infinite;
-}
-
-.typing-dot:nth-child(2) {
-  animation-delay: 0.16s;
-}
-
-.typing-dot:nth-child(3) {
-  animation-delay: 0.32s;
-}
-
-.aashi-end {
-  height: 1px;
-  scroll-margin-bottom: calc(var(--nav-height) + 140px + env(safe-area-inset-bottom));
-}
-
-.aashi-dock {
-  position: fixed;
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
-  left: 50%;
-  z-index: 50;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: min(100%, 480px);
-  padding: 12px 16px 10px;
-  background: linear-gradient(180deg, rgba(243, 247, 244, 0) 0%, rgba(243, 247, 244, 0.9) 28%, rgba(243, 247, 244, 0.98) 100%);
-  transform: translateX(-50%);
+  align-items: center;
+  padding: 20px 20px 19px;
+  overflow: hidden;
+  border-radius: 32px;
+  background: radial-gradient(120% 95% at 50% 0%, #1d9b84 0%, #0f6b5c 42%, #083b35 100%);
+  box-shadow:
+    0 26px 52px -26px rgba(7, 52, 45, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-align: center;
+}
+
+.aashi-stage.is-standby {
+  background: radial-gradient(120% 95% at 50% 0%, #22aa92 0%, #0f6b5c 40%, #07362f 100%);
+}
+
+.aashi-stage::before {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.42;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 38%, rgba(0, 0, 0, 0.78), transparent 70%);
+  mask-image: radial-gradient(ellipse at 50% 38%, rgba(0, 0, 0, 0.78), transparent 70%);
+  pointer-events: none;
+  content: "";
+}
+
+.aashi-stage > :not(.aashi-stage-ambient) {
+  position: relative;
+  z-index: 1;
+}
+
+.aashi-stage-ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.aashi-dock > * {
-  pointer-events: auto;
+.aashi-stage-glow {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.aashi-stage-glow-one {
+  top: -104px;
+  right: -72px;
+  width: 214px;
+  height: 214px;
+  background: radial-gradient(
+    circle at 38% 38%,
+    rgba(123, 235, 216, 0.4),
+    rgba(255, 255, 255, 0.04) 60%,
+    transparent 72%
+  );
+}
+
+.aashi-stage-glow-two {
+  bottom: -98px;
+  left: -82px;
+  width: 194px;
+  height: 194px;
+  background: radial-gradient(circle at 50% 40%, rgba(247, 201, 130, 0.34), transparent 68%);
+}
+
+.aashi-stage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 29px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(4, 34, 29, 0.28);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.aashi-stage-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.aashi-stage-badge.is-live {
+  border-color: rgba(111, 231, 210, 0.25);
+  background: rgba(4, 34, 29, 0.36);
+  color: #ffffff;
+}
+
+.aashi-stage-badge.is-live i {
+  background: #6fe7d2;
+  box-shadow: 0 0 0 4px rgba(111, 231, 210, 0.16);
+  animation: aashi-breathe 1.8s ease-in-out infinite;
+}
+
+.aashi-stage-orb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.aashi-stage-orb-btn:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.aashi-stage-orb-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.aashi-stage-orb-btn:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.aashi-stage .aashi-orb-shell {
+  --orb-ring-color: rgba(255, 255, 255, 0.2);
+}
+
+.aashi-stage-title {
+  margin: 10px 0 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.aashi-stage-hint {
+  max-width: 320px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.aashi-stage-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 330px;
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  background: rgba(5, 34, 29, 0.34);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.aashi-stage-note svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #ffd18a;
 }
 
 .aashi-error {
@@ -2421,6 +2337,7 @@ svg {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
+  text-align: left;
 }
 
 .aashi-error > svg {
@@ -2432,6 +2349,8 @@ svg {
 
 .aashi-error > span {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .aashi-error-close {
@@ -2454,105 +2373,662 @@ svg {
   height: 14px;
 }
 
-.aashi-composer {
+.aashi-stage-error {
+  width: 100%;
+  max-width: 344px;
+  margin-top: 12px;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 238, 241, 0.95);
+  color: #7d1c31;
+}
+
+.aashi-stage-error .aashi-error-close {
+  color: #7d1c31;
+}
+
+.aashi-stage-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  padding: 7px;
-  border: 1px solid rgba(16, 36, 31, 0.08);
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow:
-    0 16px 34px -16px rgba(13, 46, 39, 0.45),
-    0 2px 8px rgba(13, 46, 39, 0.05);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
 }
 
-.aashi-input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 8px 0 12px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 14.5px;
-  font-weight: 500;
-  outline: none;
-}
-
-.aashi-input::placeholder {
-  color: var(--muted-light);
-  font-weight: 500;
-}
-
-.aashi-send-btn,
-.aashi-mic-btn {
+.aashi-action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     transform 0.15s ease,
-    box-shadow 0.2s ease,
-    opacity 0.2s ease,
-    background-color 0.2s ease;
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
 }
 
-.aashi-send-btn {
-  background: var(--primary-tint);
-  color: var(--primary-strong);
+.aashi-action-btn svg {
+  width: 17px;
+  height: 17px;
 }
 
-.aashi-send-btn svg {
-  width: 19px;
-  height: 19px;
+.aashi-action-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
-.aashi-send-btn:disabled {
-  opacity: 0.45;
+.aashi-action-btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-.aashi-send-btn:active:not(:disabled) {
-  transform: scale(0.94);
+.aashi-action-primary {
+  background: #ffffff;
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.65);
+  color: #0b4f46;
 }
 
-.aashi-send-btn .spinner {
-  border-color: rgba(15, 107, 92, 0.25);
-  border-top-color: var(--primary-strong);
+.aashi-action-primary:hover:not(:disabled) {
+  background: #f4fffb;
 }
 
-.aashi-mic-btn {
-  background: linear-gradient(140deg, #18a08a 0%, #0f6b5c 55%, #0a4c46 100%);
-  box-shadow: 0 8px 18px -8px rgba(11, 79, 68, 0.75);
+.aashi-action-ghost {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(4, 34, 29, 0.26);
   color: #ffffff;
 }
 
-.aashi-mic-btn svg {
+.aashi-action-ghost:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(4, 34, 29, 0.4);
+}
+
+.aashi-stage-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.aashi-setting-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(4, 34, 29, 0.24);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.aashi-setting-pill svg {
+  width: 14px;
+  height: 14px;
+}
+
+.aashi-setting-pill:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(4, 34, 29, 0.38);
+}
+
+.aashi-setting-pill.is-muted {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.aashi-stage-footnote {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.aashi-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aashi-guide-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.aashi-guide-card .tone-tile {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+
+.aashi-guide-card .tone-tile svg {
   width: 20px;
   height: 20px;
 }
 
-.aashi-mic-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.aashi-guide-card h2 {
+  margin: 1px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--ink);
 }
 
-.aashi-mic-btn:active:not(:disabled) {
+.aashi-guide-card p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.aashi-global-dock {
+  position: fixed;
+  bottom: calc(var(--nav-height) + 12px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(calc(100% - 28px), 432px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.aashi-global-dock > * {
+  pointer-events: auto;
+}
+
+.aashi-global-bar,
+.aashi-global-enable {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid rgba(16, 36, 31, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 18px 38px -16px rgba(8, 46, 39, 0.55),
+    0 2px 8px rgba(8, 46, 39, 0.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.aashi-global-bar {
+  gap: 4px;
+  padding: 6px 6px 6px 7px;
+}
+
+.aashi-global-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aashi-global-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aashi-global-copy strong {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aashi-global-copy span {
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aashi-global-power {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(16, 36, 31, 0.07);
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.15s ease;
+}
+
+.aashi-global-power svg {
+  width: 17px;
+  height: 17px;
+}
+
+.aashi-global-power:hover {
+  border-color: rgba(201, 58, 82, 0.18);
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.aashi-global-power:active {
   transform: scale(0.94);
 }
 
-.aashi-mic-btn.is-listening {
-  background: linear-gradient(140deg, #e2604c, #c93a52);
-  animation: aashi-mic-pulse 1.4s ease-in-out infinite;
+.aashi-global-enable {
+  gap: 11px;
+  padding: 8px 18px 8px 9px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.aashi-global-enable:hover:not(:disabled) {
+  box-shadow: 0 22px 42px -16px rgba(8, 46, 39, 0.6);
+  transform: translateY(-1px);
+}
+
+.aashi-global-enable:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.aashi-global-enable:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.aashi-global-error {
+  background: rgba(255, 245, 247, 0.97);
+  box-shadow: 0 14px 30px -14px rgba(90, 20, 35, 0.45);
+}
+
+/* ---------- Aashi full-screen live voice ---------- */
+
+.aashi-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 22px 22px calc(22px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: radial-gradient(110% 70% at 50% 12%, #1a9b84 0%, #0d5f53 40%, #062f2b 76%, #041e1b 100%);
+  color: #ffffff;
+  animation: fade-in 0.22s ease both;
+}
+
+.aashi-overlay-aura {
+  position: fixed;
+  border-radius: 50%;
+  opacity: 0.45;
+  filter: blur(60px);
+  pointer-events: none;
+}
+
+.aashi-overlay-aura-one {
+  top: -24vmin;
+  right: -24vmin;
+  width: 70vmin;
+  height: 70vmin;
+  background: #38cfb6;
+}
+
+.aashi-overlay-aura-two {
+  bottom: -22vmin;
+  left: -22vmin;
+  width: 60vmin;
+  height: 60vmin;
+  background: #e9ab52;
+  opacity: 0.22;
+}
+
+.aashi-overlay-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 430px;
+  margin: auto 0;
+  text-align: center;
+  animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.aashi-overlay-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(3, 29, 25, 0.26);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.aashi-overlay-brand > svg {
+  border-radius: 10px;
+}
+
+.aashi-overlay-brand-name {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.aashi-overlay-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(113, 236, 214, 0.13);
+  color: #9df3e3;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.aashi-overlay-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #70ead4;
+  box-shadow: 0 0 0 3px rgba(112, 234, 212, 0.18);
+  animation: aashi-breathe 1.8s ease-in-out infinite;
+}
+
+.aashi-overlay-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: clamp(24px, 7vh, 54px);
+}
+
+.aashi-overlay .aashi-orb-shell {
+  --orb-size: clamp(210px, 60vw, 260px);
+  --orb-ring-color: rgba(255, 255, 255, 0.2);
+}
+
+.aashi-overlay-status {
+  margin: clamp(18px, 4vh, 32px) 0 0;
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+}
+
+.aashi-overlay-hint {
+  max-width: 300px;
+  min-height: 40px;
+  margin: 9px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.aashi-overlay-skip {
+  height: 32px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(3, 29, 25, 0.24);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.aashi-overlay-skip:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(3, 29, 25, 0.4);
+  color: #ffffff;
+}
+
+.aashi-overlay-error {
+  width: 100%;
+  max-width: 360px;
+  margin-top: 16px;
+  border-color: rgba(255, 179, 194, 0.24);
+  background: rgba(61, 17, 29, 0.62);
+  box-shadow: none;
+  color: #ffe0e7;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.aashi-overlay-error > svg {
+  color: #ffb0c0;
+}
+
+.aashi-overlay-error .aashi-error-close {
+  color: #ffd2dc;
+}
+
+.aashi-overlay-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  margin-top: clamp(26px, 7vh, 56px);
+}
+
+.aashi-overlay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 54px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(3, 29, 25, 0.3);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    transform 0.16s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.aashi-overlay-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.aashi-overlay-btn:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(3, 29, 25, 0.46);
+}
+
+.aashi-overlay-btn:active {
+  transform: scale(0.97);
+}
+
+.aashi-overlay-btn-sleep {
+  border-color: #ffffff;
+  background: #ffffff;
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.7);
+  color: #0b4f46;
+}
+
+.aashi-overlay-btn-sleep:hover {
+  border-color: #f3fffb;
+  background: #f3fffb;
+  color: #083f38;
+}
+
+.aashi-overlay-btn.is-muted {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.aashi-overlay-foot {
+  margin: 16px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+@keyframes aashi-ring-out {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.94);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes aashi-orb-speak {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@media (max-width: 380px) {
+  .aashi-stage {
+    padding: 18px 14px 16px;
+    border-radius: 28px;
+  }
+
+  .aashi-stage-title {
+    font-size: 21px;
+  }
+
+  .aashi-stage-actions {
+    gap: 6px;
+  }
+
+  .aashi-action-btn {
+    padding: 0 14px;
+    font-size: 12px;
+  }
+
+  .aashi-overlay-controls {
+    gap: 8px;
+  }
+
+  .aashi-overlay-btn {
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-height: 700px) {
+  .aashi-overlay {
+    padding-top: 14px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .aashi-overlay-stage {
+    margin-top: 14px;
+  }
+
+  .aashi-overlay .aashi-orb-shell {
+    --orb-size: clamp(154px, 34vh, 210px);
+  }
+
+  .aashi-overlay-status {
+    margin-top: 12px;
+    font-size: 22px;
+  }
+
+  .aashi-overlay-hint {
+    min-height: 0;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+
+  .aashi-overlay-controls {
+    margin-top: 18px;
+  }
+
+  .aashi-overlay-btn {
+    height: 48px;
+  }
+
+  .aashi-overlay-foot {
+    margin-top: 9px;
+  }
 }
 
 /* ---------- Not found ---------- */
@@ -2678,21 +3154,6 @@ svg {
   }
 }
 
-@keyframes aashi-pulse {
-  0% {
-    opacity: 0.85;
-    transform: scale(0.92);
-  }
-  70% {
-    opacity: 0.2;
-    transform: scale(1.12);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.16);
-  }
-}
-
 @keyframes aashi-breathe {
   0%,
   100% {
@@ -2725,20 +3186,6 @@ svg {
   40% {
     opacity: 1;
     transform: translateY(-4px);
-  }
-}
-
-@keyframes aashi-mic-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 4px rgba(201, 58, 82, 0.14),
-      0 8px 18px -8px rgba(201, 58, 82, 0.7);
-  }
-  50% {
-    box-shadow:
-      0 0 0 8px rgba(201, 58, 82, 0.08),
-      0 8px 18px -8px rgba(201, 58, 82, 0.7);
   }
 }
 
@@ -2793,19 +3240,6 @@ svg {
     width: 44px;
     height: 44px;
     margin-top: -20px;
-  }
-
-  .aashi-voice-card {
-    padding: 16px 14px 14px;
-  }
-
-  .aashi-dock {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-
-  .aashi-bubble {
-    max-width: min(86%, 300px);
   }
 }
 

@@ -324,3 +324,20 @@ export function IconVolumeX(props: IconProps) {
     </Svg>
   );
 }
+
+export function IconPower(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3v9" />
+      <path d="M6.6 6.6a8 8 0 1 0 10.8 0" />
+    </Svg>
+  );
+}
+
+export function IconMoon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M20.4 14.1A8.6 8.6 0 0 1 9.9 3.6a8.6 8.6 0 1 0 10.5 10.5Z" />
+    </Svg>
+  );
+}

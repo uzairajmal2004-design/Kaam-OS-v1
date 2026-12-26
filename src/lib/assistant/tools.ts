@@ -266,12 +266,12 @@ async function findTask(ref: string): Promise<FindTaskResult> {
   };
 }
 
-const DELETE_WORD_RE = /(delete|remove|hata|mita|ختم|ڈیلیٹ|ہٹا|مٹا)/i;
-const QUESTION_RE = /(\?|؟|\bkya\b|\bconfirm\b|\bpakka\b|\byaqeen\b|کیا|تصدیق|پکا)/i;
+const DELETE_WORD_RE = /(delete|remove|hata|mita|ختم|ڈیلیٹ|ڈلیٹ|ہٹا|مٹا|حذف)/i;
+const QUESTION_RE = /(\?|؟|\bkya\b|\bconfirm\b|\bpakka\b|\byaqeen\b|کیا|تصدیق|پکا|یقین)/i;
 const AFFIRMATIVE_RE =
-  /(\bhaan?\b|\bhan\b|\bjee?\b|\byes\b|\byeah\b|\byep\b|\bbilkul\b|\btheek\b|\bthik\b|\bok(ay)?\b|\bconfirm\b|\bpakka\b|ہاں|جی|بلکل|ٹھیک|پکا)/i;
+  /(\bhaan?\b|\bhan\b|\bjee?\b|\byes\b|\byeah\b|\byep\b|\bbilkul\b|\btheek\b|\bthik\b|\bok(ay)?\b|\bconfirm\b|\bpakka\b|ہاں|جی|بلکل|بالکل|ٹھیک|پکا|یقین)/i;
 const NEGATIVE_RE =
-  /(\bnahi+n?\b|\bnahin\b|\bna\b|\bno\b|\bmat\b|\bcancel\b|\brehne\s+do\b|\bruko\b|نہیں|نہ|مت|کینسل)/i;
+  /(\bnahi+n?\b|\bnahin\b|\bna\b|\bno\b|\bmat\b|\bcancel\b|\brehne\s+do\b|\bruko\b|نہیں|نہ|مت|کینسل|رہنے\s*دو)/i;
 
 function hasDeleteConfirmation(history: ToolContext['history']): boolean {
   if (history.length < 2) return false;
