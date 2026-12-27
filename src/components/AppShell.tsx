@@ -5,9 +5,11 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { logoutAction } from '@/app/(app)/actions';
 import BrandMark from './BrandMark';
+import ReminderWatcher from './ReminderWatcher';
 import AashiGlobalVoice from './aashi/AashiGlobalVoice';
 import { AashiVoiceProvider } from './aashi/AashiVoiceProvider';
 import {
+  IconBell,
   IconBriefcase,
   IconCheckCircle,
   IconChevronRight,
@@ -57,6 +59,13 @@ const MORE_SECTIONS: {
     label: 'Custom Products',
     description: 'Custom products ka section.',
     icon: IconTag,
+    tone: 'violet',
+  },
+  {
+    href: '/memories',
+    label: 'Memory & Reminders',
+    description: 'Yaad rakhi baatein aur reminders.',
+    icon: IconBell,
     tone: 'violet',
   },
   {
@@ -215,6 +224,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <AashiGlobalVoice />
+      <ReminderWatcher />
       </div>
     </AashiVoiceProvider>
   );

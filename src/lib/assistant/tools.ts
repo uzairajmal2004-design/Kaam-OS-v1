@@ -7,6 +7,27 @@ import {
   updateTaskTitle,
   type Task,
 } from '@/lib/tasks';
+import {
+  MEMORY_DB_ERROR,
+  MEMORY_SETUP_ERROR,
+  SetupRequiredError,
+  addMemory,
+  addReminder,
+  deleteMemory,
+  formatPktDateTime,
+  getMemories,
+  getPendingReminders,
+  getPktNowIso,
+  getReminders,
+  memoryFriendlyError,
+  memorySummary,
+  parsePktDateTime,
+  reminderSummary,
+  searchMemories,
+  setReminderStatus,
+  type Memory,
+  type Reminder,
+} from '@/lib/memory';
 import { getRavaluxeStats, type StatPeriod } from './ravaluxe';
 import { webSearch } from './search';
 import { getWeather } from './weather';
@@ -39,6 +60,8 @@ const SECTION_PATHS = {
   burraq: '/burraq',
   ravaluxe: '/ravaluxe',
   'custom-products': '/custom-products',
+  memories: '/memories',
+  reminders: '/memories',
   settings: '/settings',
 } as const;
 
@@ -150,6 +173,124 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
           task: { type: 'string', description: "Task id (e.g. '12') or part of the task title." },
         },
         required: ['task'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'save_memory',
+      description:
+        "Save an important fact, order detail, research summary or instruction in Uzair's long-term memory so it can be recalled later. Call this whenever Uzair asks to save or remember something ('save karo', 'yaad rakho'), or asks you to research something and save it. Never save OTPs, passwords, PINs, card or bank details.",
+      parameters: {
+        type: 'object',
+        properties: {
+          content: {
+            type: 'string',
+            description:
+              'The fact to remember, self-contained and clear. For research, include a concise summary plus source names/URLs.',
+          },
+          category: {
+            type: 'string',
+            description: 'Optional short category, e.g. order, business, research, personal, idea, other.',
+          },
+        },
+        required: ['content'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_memories',
+      description:
+        "Search Uzair's saved long-term memories. Use this before answering anything he may have asked you to remember (orders, clients, notes, research). Leave query empty to list the most recent memories.",
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Keywords to search for, e.g. "PostEx order".' },
+          limit: { type: 'integer', description: 'Maximum memories to return (1-50). Defaults to 20.' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_memory',
+      description:
+        'Permanently delete a saved memory. ONLY call this after Uzair has explicitly confirmed the deletion in a later message.',
+      parameters: {
+        type: 'object',
+        properties: {
+          memory: { type: 'string', description: "Memory id (e.g. '4') or part of the saved text." },
+        },
+        required: ['memory'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_reminder',
+      description:
+        "Create a one-time reminder that notifies Uzair at a specific time. Use for 'yaad dilana' requests that include a time. Always compute due_at from CURRENT CONTEXT in Pakistan time and include the +05:00 offset, e.g. 2026-12-27T17:00:00+05:00.",
+      parameters: {
+        type: 'object',
+        properties: {
+          title: {
+            type: 'string',
+            description: 'What to remind about, preserving Uzair\'s wording, e.g. "PostEx par book karna hai".',
+          },
+          due_at: {
+            type: 'string',
+            description: 'Exact date-time in ISO 8601 with +05:00, e.g. 2026-12-27T17:00:00+05:00.',
+          },
+          speech_text: {
+            type: 'string',
+            description:
+              'Short natural reminder sentence Aashi will speak, in Urdu script, e.g. "عزیر، یاد ہے آپ نے پانچ بجے پوست ایکس پر کتاب کرنا تھا۔"',
+          },
+        },
+        required: ['title', 'due_at'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_reminders',
+      description:
+        "List Uzair's reminders with their due times. Use this before saying there are no reminders. Defaults to pending reminders.",
+      parameters: {
+        type: 'object',
+        properties: {
+          filter: {
+            type: 'string',
+            enum: ['pending', 'all', 'done', 'cancelled'],
+            description: 'Which reminders to list. Defaults to pending.',
+          },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_reminder',
+      description:
+        'Mark a pending reminder as done or cancelled. Identify it by id or part of its title.',
+      parameters: {
+        type: 'object',
+        properties: {
+          reminder: { type: 'string', description: "Reminder id (e.g. '3') or part of the reminder title." },
+          status: {
+            type: 'string',
+            enum: ['done', 'cancelled'],
+            description: 'done = completed, cancelled = cancelled.',
+          },
+        },
+        required: ['reminder', 'status'],
       },
     },
   },
@@ -300,6 +441,122 @@ async function runTaskOperation<T>(operation: () => Promise<T>): Promise<T | { o
   }
 }
 
+type MemoryToolFailure = { ok: false; error: string; needs_setup?: boolean };
+
+async function runMemoryOperation<T>(
+  operation: () => Promise<T>,
+): Promise<T | MemoryToolFailure> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof SetupRequiredError) {
+      return { ok: false, error: MEMORY_SETUP_ERROR, needs_setup: true };
+    }
+    console.error(
+      'Aashi memory tool failed:',
+      error instanceof Error ? error.message : 'unknown error',
+    );
+    return { ok: false, error: error instanceof Error && error.name === 'ValidationError' ? error.message : MEMORY_DB_ERROR };
+  }
+}
+
+function memoryPreview(memory: Memory) {
+  return {
+    id: memory.id,
+    content: memory.content.length > 240 ? `${memory.content.slice(0, 240)}…` : memory.content,
+    category: memory.category,
+  };
+}
+
+type FindMemoryResult =
+  | { ok: true; memory: Memory }
+  | { ok: false; error: string; memories?: ReturnType<typeof memoryPreview>[] };
+
+async function findMemory(ref: string): Promise<FindMemoryResult> {
+  const clean = ref.trim();
+  if (!clean) return { ok: false, error: 'Memory ka id ya uski baat batayein.' };
+
+  const memories = await getMemories(500);
+
+  if (/^\d+$/.test(clean)) {
+    const byId = memories.find((memory) => memory.id === Number(clean));
+    if (byId) return { ok: true, memory: byId };
+    return {
+      ok: false,
+      error: `Memory #${clean} nahi mili.`,
+      memories: memories.slice(0, 10).map(memoryPreview),
+    };
+  }
+
+  const query = clean.toLowerCase();
+  const exact = memories.find((memory) => memory.content.trim().toLowerCase() === query);
+  if (exact) return { ok: true, memory: exact };
+
+  const matches = memories.filter((memory) => memory.content.toLowerCase().includes(query));
+  if (matches.length === 1) return { ok: true, memory: matches[0] };
+  if (matches.length > 1) {
+    return {
+      ok: false,
+      error: 'Ek se zyada memories is se match hui hain. Poori baat ya memory id batayein.',
+      memories: matches.slice(0, 8).map(memoryPreview),
+    };
+  }
+
+  return {
+    ok: false,
+    error: `"${clean}" wali koi memory nahi mili.`,
+    memories: memories.slice(0, 10).map(memoryPreview),
+  };
+}
+
+type FindReminderResult =
+  | { ok: true; reminder: Reminder }
+  | { ok: false; error: string; reminders?: ReturnType<typeof reminderSummary>[] };
+
+async function findPendingReminder(ref: string): Promise<FindReminderResult> {
+  const clean = ref.trim();
+  if (!clean) return { ok: false, error: 'Reminder ka id ya uska naam batayein.' };
+
+  const reminders = await getPendingReminders(300);
+
+  if (/^\d+$/.test(clean)) {
+    const byId = reminders.find((reminder) => reminder.id === Number(clean));
+    if (byId) return { ok: true, reminder: byId };
+    return {
+      ok: false,
+      error: `Pending reminder #${clean} nahi mila.`,
+      reminders: reminders.slice(0, 10).map(reminderSummary),
+    };
+  }
+
+  const query = clean.toLowerCase();
+  const exact = reminders.find((reminder) => reminder.title.trim().toLowerCase() === query);
+  if (exact) return { ok: true, reminder: exact };
+
+  const matches = reminders.filter((reminder) => reminder.title.toLowerCase().includes(query));
+  if (matches.length === 1) return { ok: true, reminder: matches[0] };
+  if (matches.length > 1) {
+    return {
+      ok: false,
+      error: 'Ek se zyada reminders is naam se match hue. Poora naam ya reminder id batayein.',
+      reminders: matches.slice(0, 8).map(reminderSummary),
+    };
+  }
+
+  return {
+    ok: false,
+    error: `"${clean}" naam ka koi pending reminder nahi mila.`,
+    reminders: reminders.slice(0, 10).map(reminderSummary),
+  };
+}
+
+function integerArg(args: Record<string, unknown>, key: string, fallback: number): number {
+  const value = args[key];
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(Math.floor(parsed), 1), 50);
+}
+
 function normalizeSection(value: string): SectionKey | null {
   const key = value.trim().toLowerCase().replace(/\s+/g, '-');
   return key in SECTION_PATHS ? (key as SectionKey) : null;
@@ -402,6 +659,135 @@ export async function executeTool(
 
         await deleteTask(found.task.id);
         return { ok: true, message: 'Task delete ho gaya.', deleted: taskSummary(found.task) };
+      });
+      return { result };
+    }
+
+    case 'save_memory': {
+      const result = await runMemoryOperation(async () => {
+        const memory = await addMemory(textArg(args, 'content'), textArg(args, 'category') || null);
+        return { ok: true, message: 'Memory save ho gayi.', memory: memorySummary(memory) };
+      });
+      return { result };
+    }
+
+    case 'search_memories': {
+      const result = await runMemoryOperation(async () => {
+        const query = textArg(args, 'query');
+        const limit = integerArg(args, 'limit', 20);
+        const memories = await searchMemories(query, limit);
+        return {
+          ok: true,
+          query,
+          count: memories.length,
+          memories: memories.map(memorySummary),
+        };
+      });
+      return { result };
+    }
+
+    case 'delete_memory': {
+      const result = await runMemoryOperation(async () => {
+        const found = await findMemory(textArg(args, 'memory'));
+        if (!found.ok) return found;
+
+        if (!hasDeleteConfirmation(context.history)) {
+          const preview =
+            found.memory.content.length > 160
+              ? `${found.memory.content.slice(0, 160)}…`
+              : found.memory.content;
+          return {
+            ok: false,
+            needs_confirmation: true,
+            error: `Delete abhi nahi kiya. Pehle Uzair se confirmation lein: "Kya main yeh memory pakka delete kar doon: \\"${preview}\\"?" Unke agle message mein haan aane par hi delete_memory call karein.`,
+          };
+        }
+
+        await deleteMemory(found.memory.id);
+        return {
+          ok: true,
+          message: 'Memory delete ho gayi.',
+          deleted: memorySummary(found.memory),
+        };
+      });
+      return { result };
+    }
+
+    case 'add_reminder': {
+      const result = await runMemoryOperation(async () => {
+        const title = textArg(args, 'title');
+        const dueRaw = textArg(args, 'due_at') || textArg(args, 'dueAt');
+        const parsed = parsePktDateTime(dueRaw);
+        if (!parsed) {
+          return {
+            ok: false,
+            error:
+              'due_at theek nahi hai. ISO format mein +05:00 ke sath bhejein, jaise 2026-12-27T17:00:00+05:00.',
+          };
+        }
+
+        const now = Date.now();
+        if (parsed.getTime() < now - 2 * 60 * 1000) {
+          return {
+            ok: false,
+            error: `Reminder ka waqt guzar chuka hai (${formatPktDateTime(parsed)} PKT). Abhi ka waqt ${formatPktDateTime(new Date(now))} PKT hai; naya waqt batayein.`,
+          };
+        }
+
+        const finalDue =
+          parsed.getTime() <= now ? new Date(now + 10000).toISOString() : parsed.toISOString();
+        const reminder = await addReminder({
+          title,
+          dueAt: finalDue,
+          speechText: textArg(args, 'speech_text') || textArg(args, 'speechText') || null,
+        });
+        return {
+          ok: true,
+          message: 'Reminder set ho gaya.',
+          reminder: reminderSummary(reminder),
+        };
+      });
+      return { result };
+    }
+
+    case 'list_reminders': {
+      const result = await runMemoryOperation(async () => {
+        const filter = textArg(args, 'filter').toLowerCase();
+        let reminders: Reminder[];
+        if (filter === 'pending' || !filter) {
+          reminders = await getPendingReminders(200);
+        } else {
+          const all = await getReminders(500);
+          reminders =
+            filter === 'all' ? all : all.filter((reminder) => reminder.status === filter);
+        }
+        return {
+          ok: true,
+          filter: filter || 'pending',
+          count: reminders.length,
+          current_time_pkt: getPktNowIso(),
+          reminders: reminders.slice(0, 100).map(reminderSummary),
+        };
+      });
+      return { result };
+    }
+
+    case 'update_reminder': {
+      const result = await runMemoryOperation(async () => {
+        const status = textArg(args, 'status').toLowerCase();
+        if (status !== 'done' && status !== 'cancelled') {
+          return { ok: false, error: 'status sirf done ya cancelled ho sakta hai.' };
+        }
+
+        const found = await findPendingReminder(textArg(args, 'reminder'));
+        if (!found.ok) return found;
+
+        const updated = await setReminderStatus(found.reminder.id, status);
+        return {
+          ok: true,
+          message: status === 'done' ? 'Reminder done mark ho gaya.' : 'Reminder cancel ho gaya.',
+          reminder: updated.reminder ? reminderSummary(updated.reminder) : null,
+        };
       });
       return { result };
     }
