@@ -14,6 +14,7 @@ public final class Prefs {
     private static final String KEY_TOKEN = "token";
     private static final String KEY_TOKEN_EXPIRES_AT = "token_expires_at";
     private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_SETUP_PROMPTED = "setup_prompted";
     private static final String KEY_LAST_SYNC = "last_sync";
     private static final String KEY_REMINDERS = "reminders_json";
     private static final String DELIVERED_PREFIX = "delivered_";
@@ -58,6 +59,14 @@ public final class Prefs {
 
     public static void setEnabled(Context c, boolean enabled) {
         sp(c).edit().putBoolean(KEY_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSetupPrompted(Context c) {
+        return sp(c).getBoolean(KEY_SETUP_PROMPTED, false);
+    }
+
+    public static void markSetupPrompted(Context c) {
+        sp(c).edit().putBoolean(KEY_SETUP_PROMPTED, true).apply();
     }
 
     public static long getLastSync(Context c) {
@@ -116,6 +125,21 @@ public final class Prefs {
         Map<String, ?> all = p.getAll();
         for (String key : all.keySet()) {
             if (key != null && key.startsWith(prefix)) {
+                editor.remove(key);
+            }
+        }
+        editor.apply();
+    }
+
+    public static void clearSession(Context c) {
+        SharedPreferences p = sp(c);
+        SharedPreferences.Editor editor = p.edit();
+        editor.remove(KEY_TOKEN);
+        editor.remove(KEY_TOKEN_EXPIRES_AT);
+        editor.remove(KEY_LAST_SYNC);
+        editor.remove(KEY_REMINDERS);
+        for (String key : p.getAll().keySet()) {
+            if (key != null && key.startsWith(DELIVERED_PREFIX)) {
                 editor.remove(key);
             }
         }

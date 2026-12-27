@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import AndroidAppCard from '@/components/AndroidAppCard';
 import MemoryBoard from '@/components/MemoryBoard';
 import PageHeader from '@/components/PageHeader';
 import RetryButton from '@/components/RetryButton';
-import { IconAlert, IconBell, IconSparkles } from '@/components/Icons';
+import { IconAlert, IconSparkles } from '@/components/Icons';
 import {
   MEMORY_SETUP_FILE,
   SetupRequiredError,
@@ -80,33 +81,13 @@ export default async function MemoriesPage() {
         <MemoryBoard initialMemories={memories} initialReminders={reminders} />
       )}
 
-      <section className="card setup-card apk-card">
-        <span className="tone-tile tone-emerald" aria-hidden="true">
-          <IconBell />
-        </span>
-        <div className="setup-card-body">
-          <h2>Android app: screen band hone par bhi reminder</h2>
-          <p>
-            Phone lock ho ya app background mein ho, reminder time par notification aur awaaz ke
-            saath aaye — is ke liye <strong>Aashi Reminders</strong> APK install karein (Android 8.0
-            ya naya).
-          </p>
-          <p>
-            App mein wahi <strong>App password</strong> daalein, <strong>Reminders ON</strong>{' '}
-            karein aur Notifications, Alarm aur Battery optimization permissions allow karein.
-            Xiaomi/Redmi/Realme/Oppo/Vivo par Autostart bhi allow karein.
-          </p>
-          <a href="/aashi-reminders.apk" download className="btn btn-primary apk-download">
-            Aashi Reminders APK download karein
-          </a>
-        </div>
-      </section>
+      <AndroidAppCard />
 
       {!setupRequired && !loadError ? (
         <p className="memory-footnote">
           <IconSparkles />
           <span>
-            Voice se reminder banane ke liye website par Aashi se bolein. Android app usi account
+            Voice se reminder banane ke liye Kaam OS mein Aashi se bolein. Android app usi account
             se reminders sync karke time par deliver karti hai.
           </span>
         </p>

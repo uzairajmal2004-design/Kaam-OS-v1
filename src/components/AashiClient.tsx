@@ -73,13 +73,13 @@ export default function AashiClient() {
         <p className="aashi-stage-hint">
           {standby
             ? 'Jahan bhi hon, “Aashi” bolein — baat khud shuru ho jayegi. Khatam karne ke liye “Aashi so jao” bolein.'
-            : 'Ek baar on karein aur browser ko mic ki permission dein. Phir “Aashi” bolte hi live baat shuru — koi mic dabane ki zaroorat nahi.'}
+            : 'Ek baar on karein aur mic ki permission dein. Phir “Aashi” bolte hi live baat shuru — koi mic dabane ki zaroorat nahi.'}
         </p>
 
         {!supported && hydrated ? (
           <p className="aashi-stage-note" role="status">
             <IconAlert />
-            <span>Ye browser voice input support nahi karta. Chrome mein kholein.</span>
+            <span>Ye device voice input support nahi karta.</span>
           </p>
         ) : null}
 
@@ -174,7 +174,7 @@ export default function AashiClient() {
           </span>
           <div>
             <h2>Baat-cheet private</h2>
-            <p>Transcript screen par nazar nahi aata; baatein sirf is browser mein background mein save hoti hain.</p>
+            <p>Transcript screen par nazar nahi aata; baatein sirf is device par background mein save hoti hain.</p>
           </div>
         </article>
       </div>

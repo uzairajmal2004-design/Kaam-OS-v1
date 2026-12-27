@@ -133,6 +133,6 @@ public final class SyncManager {
         ReminderService.stop(app);
         BackgroundSync.cancel(app);
         NotificationHelper.cancelAll(app);
-        Prefs.clearAll(app);
+        Prefs.clearSession(app);
     }
 }

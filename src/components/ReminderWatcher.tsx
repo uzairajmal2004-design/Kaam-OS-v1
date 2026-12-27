@@ -35,6 +35,20 @@ function showBrowserNotification(reminder: DueReminder): void {
   }
 }
 
+type AndroidAppBridge = {
+  isRemindersEnabled?: () => boolean;
+};
+
+function nativeAndroidHandlesReminders(): boolean {
+  if (typeof window === 'undefined') return false;
+  const bridge = (window as Window & { AndroidApp?: AndroidAppBridge }).AndroidApp;
+  try {
+    return bridge?.isRemindersEnabled?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 export default function ReminderWatcher() {
   const [active, setActive] = useState<DueReminder[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -45,6 +59,7 @@ export default function ReminderWatcher() {
 
     async function poll(): Promise<void> {
       if (cancelled || polling || document.visibilityState !== 'visible') return;
+      if (nativeAndroidHandlesReminders()) return;
       polling = true;
       try {
         const response = await fetch('/api/reminders?due=1', {

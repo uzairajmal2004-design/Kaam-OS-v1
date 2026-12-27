@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Aashi Reminders</string>
+    <string name="app_name">Kaam OS</string>
+    <string name="reminder_settings_label">Reminder Settings</string>
     <string name="reminder_channel_name">Aashi Reminders</string>
     <string name="reminder_channel_description">Timed reminders from Aashi</string>
     <string name="service_channel_name">Aashi Background Sync</string>
     <string name="service_channel_description">Keeps Aashi reminders synced in the background</string>
     <string name="reminder_notification_title">Aashi — یاد دہانی</string>
     <string name="done_action">Done</string>
-    <string name="service_notification_title">Aashi reminders on hain</string>
-    <string name="service_notification_text">Reminders sync aur exact alarms chal rahe hain. Tap karke app kholein.</string>
+    <string name="settings_action">Reminders settings</string>
+    <string name="service_notification_title">Kaam OS reminders on hain</string>
+    <string name="service_notification_text">Aashi reminders sync aur exact alarms chal rahe hain. Tap karke Kaam OS kholein.</string>
 </resources>

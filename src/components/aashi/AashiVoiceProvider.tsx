@@ -16,6 +16,12 @@ import {
   isSleepCommand,
   normalizeSpeechText,
 } from '@/lib/assistant/voice';
+import {
+  getSpeechRecognitionConstructor,
+  hasAndroidMicPermission,
+  hasAndroidSpeechBridge,
+  type SpeechRecognitionLike,
+} from '@/lib/assistant/android-speech';
 
 export type AashiVoiceMode = 'off' | 'standby' | 'active';
 export type AashiVoiceActivity = 'idle' | 'listening' | 'thinking' | 'speaking';
@@ -41,45 +47,6 @@ type ChatItem = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-};
-
-type SpeechAlternativeLike = { transcript: string };
-
-type SpeechResultLike = {
-  isFinal: boolean;
-  length: number;
-  [index: number]: SpeechAlternativeLike;
-};
-
-type SpeechResultEventLike = {
-  resultIndex: number;
-  results: {
-    length: number;
-    [index: number]: SpeechResultLike;
-  };
-};
-
-type SpeechErrorEventLike = { error?: string };
-
-type SpeechRecognitionLike = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onstart: (() => void) | null;
-  onresult: ((event: SpeechResultEventLike) => void) | null;
-  onerror: ((event: SpeechErrorEventLike) => void) | null;
-  onend: (() => void) | null;
-};
-
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
-
-type WindowWithSpeech = Window & {
-  SpeechRecognition?: SpeechRecognitionConstructor;
-  webkitSpeechRecognition?: SpeechRecognitionConstructor;
 };
 
 type AssistantResponse = {
@@ -539,12 +506,11 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     if (hiddenRef.current) return;
     if (modeRef.current !== target || activityRef.current !== 'listening') return;
 
-    const speechWindow = window as WindowWithSpeech;
-    const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    const Recognition = getSpeechRecognitionConstructor();
     if (!Recognition) {
       supportedRef.current = false;
       setSupported(false);
-      failMic('Is browser mein voice input support nahi hai. Chrome use karein.');
+      failMic('Is device par voice input support nahi hai.');
       return;
     }
 
@@ -655,13 +621,17 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
           langIndexRef.current += 1;
           scheduleRecognitionRestart(target, 120);
         } else {
-          failMic('Urdu voice input is browser mein support nahi hai. Chrome use karein.');
+          failMic('Urdu voice input is device par support nahi hai.');
         }
         return;
       }
 
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        failMic('Microphone ki ijazat nahi mili. Browser mein mic allow karein, phir Aashi ko on karein.');
+      if (code === 'not-allowed') {
+        failMic('Microphone ki ijazat nahi mili. Mic allow karein, phir Aashi ko on karein.');
+        return;
+      }
+      if (code === 'service-not-allowed') {
+        failMic('Voice input service is device par available nahi hai. Mic permission aur voice settings check karein.');
         return;
       }
       if (code === 'audio-capture') {
@@ -697,7 +667,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
       if (recognitionRef.current === recognition) recognitionRef.current = null;
       const name = caught instanceof Error ? caught.name : '';
       if (name === 'NotAllowedError' || name === 'SecurityError') {
-        failMic('Microphone ki ijazat nahi mili. Browser mein mic allow karein, phir Aashi ko on karein.');
+        failMic('Microphone ki ijazat nahi mili. Mic allow karein, phir Aashi ko on karein.');
         return;
       }
       scheduleRecognitionRestart(target, 300);
@@ -818,7 +788,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
   const enableStandby = (): void => {
     if (!hydratedRef.current) return;
     if (!supportedRef.current) {
-      setErrorSafe('Is browser mein voice input support nahi hai. Chrome use karein.');
+      setErrorSafe('Is device par voice input support nahi hai.');
       return;
     }
     if (modeRef.current === 'active') return;
@@ -842,7 +812,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
   const startConversation = (): void => {
     if (!hydratedRef.current) return;
     if (!supportedRef.current) {
-      setErrorSafe('Is browser mein voice input support nahi hai. Chrome use karein.');
+      setErrorSafe('Is device par voice input support nahi hai.');
       return;
     }
     if (modeRef.current === 'active') {
@@ -943,8 +913,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     hydratedRef.current = true;
     hiddenRef.current = document.hidden;
 
-    const speechWindow = window as WindowWithSpeech;
-    const isSupported = Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition);
+    const isSupported = Boolean(getSpeechRecognitionConstructor());
     supportedRef.current = isSupported;
     setSupported(isSupported);
 
@@ -958,11 +927,15 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     if (isSupported && prefs.autoListen) {
       void (async () => {
         try {
-          const permissions = navigator.permissions;
-          if (!permissions?.query) return;
-          const status = await permissions.query({ name: 'microphone' as PermissionName });
+          if (hasAndroidSpeechBridge()) {
+            if (!hasAndroidMicPermission()) return;
+          } else {
+            const permissions = navigator.permissions;
+            if (!permissions?.query) return;
+            const status = await permissions.query({ name: 'microphone' as PermissionName });
+            if (status.state !== 'granted') return;
+          }
           if (!mountedRef.current || !autoListenRef.current || modeRef.current !== 'off') return;
-          if (status.state !== 'granted') return;
           setModeSafe('standby');
           setActivitySafe('listening');
           startRecognition('standby');

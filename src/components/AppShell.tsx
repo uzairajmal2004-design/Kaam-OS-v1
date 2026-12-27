@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { logoutAction } from '@/app/(app)/actions';
+import AndroidBridgeSync from './AndroidBridgeSync';
 import BrandMark from './BrandMark';
 import ReminderWatcher from './ReminderWatcher';
 import AashiGlobalVoice from './aashi/AashiGlobalVoice';
@@ -225,6 +226,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <AashiGlobalVoice />
       <ReminderWatcher />
+      <AndroidBridgeSync />
       </div>
     </AashiVoiceProvider>
   );

@@ -114,6 +114,18 @@ public final class NotificationHelper {
                 c, 7001, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+
+        Intent settingsIntent = new Intent(c, ReminderSetupActivity.class);
+        PendingIntent settingsPending = PendingIntent.getActivity(
+                c, 7002, settingsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        Notification.Action settingsAction = new Notification.Action.Builder(
+                Icon.createWithResource(c, android.R.drawable.ic_menu_preferences),
+                c.getString(R.string.settings_action),
+                settingsPending
+        ).build();
+
         return new Notification.Builder(c, CHANNEL_SERVICE)
                 .setSmallIcon(R.drawable.ic_stat_bell)
                 .setContentTitle(c.getString(R.string.service_notification_title))
@@ -122,6 +134,7 @@ public final class NotificationHelper {
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setContentIntent(contentIntent)
+                .addAction(settingsAction)
                 .build();
     }
 

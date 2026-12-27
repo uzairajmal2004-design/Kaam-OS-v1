@@ -1,6 +1,6 @@
 # Aashi (Next.js)
 
-Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai: **“Aashi”** kehne par har section se hands-free baat hoti hai, jawab native Urdu voice mein sunai dete hain, tasks chalte hain, mausam aur web search hota hai, aur `ravaluxe.com` ke aaj ke visitors/orders bataye jate hain. Ab Aashi **yaad rakhti hai** aur **waqt par yaad dilati hai** — memory aur timed reminders ke saath, aur Android APK screen band hone par bhi reminder deliver karta hai.
+Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai: **“Aashi”** kehne par har section se hands-free baat hoti hai, jawab native Urdu voice mein sunai dete hain, tasks chalte hain, mausam aur web search hota hai, aur `ravaluxe.com` ke aaj ke visitors/orders bataye jate hain. Ab Aashi **yaad rakhti hai** aur **waqt par yaad dilati hai** — memory aur timed reminders ke saath. **Android APK mein poora Kaam OS** chalta hai (WebView mein live website) aur website ki future updates APK mein khud aa jati hain; background reminders ke liye native service, exact alarms aur Urdu awaaz APK mein hain.
 
 Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai.
 
@@ -14,7 +14,7 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Mobile app design** — bottom navigation, "More" bottom sheet, toast messages, smooth animations, desktop par beech mein mobile-width frame.
 - **Wahi Supabase table `tasks`** — columns `id, title, done, created_at`. Table ya data ko rename/delete nahi kiya jata; purana data waise hi dikhta hai.
 - **Memory & Reminders** — nayi Supabase tables `aashi_memories` aur `aashi_reminders` (alag migration; purane `tasks` ko chhua nahi jata). Aashi voice se baatein save/search/delete kar sakti hai aur future ke reminders bana/list/done/cancel kar sakti hai. Naya `/memories` page inhe manage karta hai.
-- **Android APK** — `public/aashi-reminders.apk`; phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. `/memories` page par download button hai.
+- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
 - **Secret keys sirf server par** — Supabase secret key, password aur AI/Ravaluxe keys sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
 
 ## Aashi voice assistant kya kar sakti hai
@@ -31,7 +31,7 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
   - **Visitors** — Google Analytics 4 Data API se (service account ko GA4 property par Viewer access chahiye).
   - Dono alag alag connect hote hain; jo connect nahi hua Aashi bata deti hai ke uski setting missing hai.
 - **Sections kholna** — "My Tasks kholo", "Ravaluxe kholo" par Aashi page open kar deti hai.
-- **Browser support** — voice input Web Speech API par chalta hai; **Chrome** recommended hai. Agar browser support na kare ya mic na mile to overlay/page par guidance/error dikhti hai. Conversation ki history Supabase mein nahi jati, sirf browser ke `localStorage` mein rehti hai.
+- **Browser support** — voice input browser mein Web Speech API par chalta hai; **Chrome** recommended hai. Android APK mein voice input native Android `SpeechRecognizer` bridge se chalta hai (WebView ke andar). Agar device support na kare ya mic na mile to overlay/page par guidance/error dikhti hai. Conversation ki history Supabase mein nahi jati, sirf browser/app ke `localStorage` mein rehti hai.
 
 ## Memory & Reminders kaise kaam karta hai
 
@@ -40,22 +40,28 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Reminder banana** — misaal: “PostEx par book karna hai, sham 5 baje yaad dilana”. Time Pakistan Standard Time (PKT) mein samjha jata hai aur sirf future ka waqt accept hota hai. “Kal subah 9 baje...” jaise reminders bhi ban sakte hain.
 - **Reminders list / done / cancel** — voice se poochhein “mere reminders batao” ya “PostEx wala reminder done kar do”; `/memories` page par bhi pending reminders Done/Cancel kar sakte hain.
 - **Web par delivery** — jab website browser mein khuli ho to `ReminderWatcher` har 20 second mein due reminders check karke banner + browser notification dikhata hai.
-- **Android par delivery** — neeche wale APK mein same account login karein; wahi reminders phone par notification + awaaz ke saath aate hain.
+- **Android par delivery** — neeche wale APK mein Kaam OS login karein; wahi reminders phone par native notification + awaaz ke saath aate hain, aur APK mein web wala duplicate reminder banner nahi aata.
 - **Tables aur RLS** — dono nayi tables par RLS on hai, `anon`/`authenticated` roles ko koi access nahi, sirf server-side `service_role`/secret key access karti hai. Existing `tasks` table/data waisa hi rehta hai.
 
-## Android APK (Aashi Reminders)
+## Android APK (poora Kaam OS)
 
 APK repo mein `public/aashi-reminders.apk` par mojood hai aur deploy ke baad `https://kaam-os-v1.vercel.app/aashi-reminders.apk` se download hota hai (`/memories` page par button bhi hai).
 
+- **Poora app + future updates** — APK ke andar full-screen WebView `https://kaam-os-v1.vercel.app` kholta hai, is liye website ke sab features (Aashi, tasks, projects, Burraq, Ravaluxe, Custom Products, Memory & Reminders, Settings) APK mein hain. Website par naya deploy hone par APK khud naya version dikhata hai; APK dobara build sirf native changes ke liye zaroori hai.
+- **Native reminders** — background foreground service, JobScheduler, exact alarms, boot receiver, notification Done action aur Urdu TTS native Android mein hain; website ka web reminder banner APK ke andar duplicate nahi hota.
+- **Voice** — APK ke andar Aashi ka mic native Android `SpeechRecognizer` se chalta hai (WebView ka Web Speech API use nahi hota); pehli baar mic permission allow karein.
+
 1. Phone par **Settings > Security > Unknown sources / Install unknown apps** allow karein (browser/file manager jo APK khole).
-2. APK install karein — **Aashi Reminders** (Android 8.0 ya naya; package `com.uzair.aashi.reminders`).
-3. App mein wahi **App password** daalein jo website par use karte hain (password save nahi hota; sirf signed session token device par rehta hai, 30 din).
-4. **Reminders ON karein** aur jo permissions maangein wo allow karein:
+2. APK install/update karein — **Kaam OS** (Android 8.0 ya naya; package `com.uzair.aashi.reminders`). Purani **Aashi Reminders** APK ke upar seedha install ho jata hai; same package aur debug signature hai.
+3. App khulte hi Kaam OS ka **login page** aayega. Wahi **App password** daalein jo website par use karte hain (password save nahi hota; login cookie browser/WebView mein aur signed token native reminders ke liye device par 30 din rehta hai).
+4. Pehli baar login ke baad **Reminder Settings** khud khulega. **Reminders ON karein** aur jo permissions maangein wo allow karein:
+   - **Microphone** (Aashi voice ke liye, jab pehli baar mic use karein)
    - **Notifications** (Android 13+)
    - **Alarms & reminders / Exact alarms** (Android 12+; is ke baghair phone sleep mein reminder late aa sakta hai)
    - **Battery optimization band** (Android ko app background mein rokne se roke)
    - Xiaomi/Redmi/Realme/Oppo/Vivo par **Autostart / Background activity** bhi allow karein
-5. App ka ongoing notification “Aashi reminders on hain” dikhega — ise band na karein jab tak reminders chahiye hon.
+5. Reminder Settings baad mein bhi khol sakte hain: Kaam OS mein **Memory & Reminders** page par **Reminder settings kholein** button, ya ongoing notification par **Reminders settings** action.
+6. App ka ongoing notification “Kaam OS reminders on hain” dikhega — ise band na karein jab tak reminders chahiye hon. Kaam OS mein logout karne par native reminders ruk jate hain; dobara login karne par agar Reminders ON tha to khud wapas resume ho jate hain.
 
 Kaise chalta hai: app ON hone par foreground service har 30 second mein server se pending reminders sync karti hai, JobScheduler har 15 minute par backup sync karta hai, exact AlarmManager alarm har reminder ke liye lagta hai, phone restart par BootReceiver alarms dobara set karta hai, aur alarm par notification + Urdu TTS awaaz (agar phone TTS mein Urdu voice ho to; warna default voice) chalti hai. Notification par **Done** dabane se reminder server par done ho jata hai.
 
@@ -220,7 +226,7 @@ App pehle se deploy hai. Nayi Aashi settings ke liye:
 4. Values ke gird quotes na lagayen.
 5. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
 6. Deploy ke baad live site kholein, login karein, **Aashi** tab par mic permission dein, phir kisi bhi section mein **“Aashi”** bol kar poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao". Aakhir mein **“Aashi so jao”** bol kar conversation band karein.
-7. Memory/reminders test karein: **“Aashi, PostEx par book karna hai, sham 5 baje yaad dilana”** — jawab mein reminder save hona chahiye; phir `/memories` par reminder dikhega. Phone par `/memories` se APK download karke login karein aur reminders ON karein.
+7. Memory/reminders test karein: **“Aashi, PostEx par book karna hai, sham 5 baje yaad dilana”** — jawab mein reminder save hona chahiye; phir `/memories` par reminder dikhega. Phone par `/memories` se Kaam OS APK download/update karke login karein aur pehli baar khulne wale Reminder Settings mein reminders ON karein.
 
 Code update karne ke liye:
 
@@ -258,9 +264,11 @@ Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL 
 - **Purana data nazar nahi aa raha** — Confirm karein ke Vercel wale `SUPABASE_URL` / `SUPABASE_KEY` usi Supabase project ke hain jismein purana `tasks` table hai. Is app ne koi table ya data delete nahi kiya.
 - **“Memory & Reminders setup baqi hai”** — Supabase SQL Editor mein `supabase/migrations/20261227_aashi_memory_reminders.sql` chalayein; uske baad page refresh karein.
 - **Reminder banate waqt “waqt guzar chuka hai”** — PKT mein future ka time dein (misaal “aaj sham 6 baje” ya “kal subah 9 baje”).
-- **Android app mein reminder nahi aa raha** — App mein Reminders ON ho, Notifications + Alarm + Battery permissions allow hon, aur OEM Autostart allow ho. App ek baar khol kar “Abhi sync karein” dabayen; ongoing notification “Aashi reminders on hain” nazar aani chahiye. Phone par internet aur sahi PKT time zaroori hai.
-- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai.
-- **Android app “Session khatam” ya login fail** — Wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein.
+- **Android app mein reminder nahi aa raha** — Kaam OS mein **Memory & Reminders → Reminder settings kholein** se Reminders ON ho, Notifications + Alarm + Battery permissions allow hon, aur OEM Autostart allow ho. Reminder Settings mein “Abhi sync karein” dabayen; ongoing notification “Kaam OS reminders on hain” nazar aani chahiye. Phone par internet aur sahi PKT time zaroori hai.
+- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders APK ke upar naya Kaam OS APK (version 1.1) seedha install ho jata hai.
+- **Android app “Session khatam” ya login fail** — App ke andar Kaam OS ke login page par wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein. Native reminders bhi naye login ke baad khud resume ho jate hain.
+- **Android app mein Aashi mic kaam nahi kar raha** — Pehli baar Aashi on karte waqt Microphone permission allow karein; agar pehle deny kiya tha to phone Settings → Apps → Kaam OS → Permissions se Microphone allow karein. Voice recognition ke liye device par Google speech service aur internet zaroori hai.
+- **APK mein naya website feature nahi aa raha** — App poori tarah band karke dobara kholein (ya phone restart karein); WebView live site load karta hai, is liye internet chahiye. Native APK changes ke liye naya APK build/install zaroori hai.
 
 ## Project structure
 
@@ -275,6 +283,7 @@ src/
     api/assistant/route.ts  Authenticated Aashi chat/tool API
     api/tts/route.ts        Authenticated Urdu Edge TTS audio endpoint
     api/auth/login/route.ts Mobile login -> signed bearer token (30 din, rate-limited)
+    api/auth/mobile-token/route.ts  Cookie session -> native APK token handoff (AndroidBridgeSync)
     api/reminders/route.ts  Device sync: pending reminders (GET)
     api/reminders/[id]/route.ts  Reminder notified/done/cancelled (PATCH)
     (app)/                  Protected area (login zaroori)
@@ -290,9 +299,11 @@ src/
     aashi/AashiVoiceProvider.tsx  Global wake-word/standby, Web Speech API, TTS playback, local history
     aashi/AashiGlobalVoice.tsx    Full-screen voice overlay + floating standby/off pill
     aashi/AashiOrb.tsx      Animated voice orb
-    AppShell.tsx            Header + 5-tab nav; mounts provider + global voice + ReminderWatcher
+    AppShell.tsx            Header + 5-tab nav; mounts provider + voice + ReminderWatcher + AndroidBridgeSync
+    AndroidBridgeSync.tsx   Cookie session token native reminder app ko deta hai (AndroidApp.setSessionToken)
+    AndroidAppCard.tsx      /memories par APK download ya in-app Reminder settings button
     MemoryBoard.tsx         Memory/reminder UI (add/delete/done/cancel)
-    ReminderWatcher.tsx     Web due-reminder polling, banner + browser notification
+    ReminderWatcher.tsx     Web due-reminder polling; APK mein native reminders ON hon to skip
     TasksBoard.tsx, LoginForm.tsx, BrandMark.tsx, Icons.tsx, etc.
   lib/
     auth.ts                 Password check + signed session cookie/bearer helpers
@@ -303,6 +314,7 @@ src/
       agent.ts              Aashi native-Urdu system prompt + memory/PKT context + tool loop
       tools.ts              Tool definitions/executor + delete confirmation guard + memory/reminder tools
       voice.ts              Wake word, sleep phrase, speech text helpers
+      android-speech.ts     Android WebView native SpeechRecognizer bridge adapter
       weather.ts            Open-Meteo weather (no key)
       search.ts             Tavily / DuckDuckGo / Mwmbl web search
       ravaluxe.ts           WooCommerce orders + GA4 visitors
@@ -310,8 +322,13 @@ supabase/
   migrations/
     20261227_aashi_memory_reminders.sql  New memory/reminder tables + RLS (supabase SQL Editor mein chalayein)
 android/
-  app/src/main/java/com/uzair/aashi/reminders/  Native Android reminder app (no AndroidX)
+  app/src/main/java/com/uzair/aashi/reminders/
+    MainActivity.java       Full-screen WebView (Kaam OS) + AndroidApp/AndroidVoice bridges
+    ReminderSetupActivity.java  Native Reminder Settings + first-run permissions guide
+    AndroidAppBridge.java   setSessionToken / openReminderSettings / isRemindersEnabled
+    AndroidVoiceBridge.java SpeechRecognizer bridge for Aashi voice
+    ReminderService.java, AlarmScheduler.java, SyncManager.java, Prefs.java, ...  Native reminders
 public/
   icon.svg                  App icon / favicon (Aashi)
-  aashi-reminders.apk       Downloadable Android companion APK
+  aashi-reminders.apk       Downloadable full Kaam OS Android APK (WebView + native reminders)
 ```
