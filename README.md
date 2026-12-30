@@ -15,7 +15,7 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Wahi Supabase table `tasks`** — columns `id, title, done, created_at`. Table ya data ko rename/delete nahi kiya jata; purana data waise hi dikhta hai.
 - **Memory & Reminders** — nayi Supabase tables `aashi_memories` aur `aashi_reminders` (alag migration; purane `tasks` ko chhua nahi jata). Aashi voice se baatein save/search/delete kar sakti hai aur future ke reminders bana/list/done/cancel kar sakti hai. Naya `/memories` page inhe manage karta hai.
 - **Ravaluxe Watch Business** — `/ravaluxe` par dashboard, orders, products/stock, sourcing, purchases, content drafts, ads, reports aur settings. Nayi `ravaluxe_*` tables alag migration se banti hain; purane tables ko chhua nahi jata. Tafseel neeche.
-- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
+- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. Naye APK **1.2** mein gallery/camera se photo-video upload aur backup/CSV downloads native support ke saath add hain. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
 - **Secret keys sirf server par** — Supabase secret key, password aur AI/Ravaluxe keys sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
 
 ## Aashi voice assistant kya kar sakti hai
@@ -66,6 +66,7 @@ APK repo mein `public/aashi-reminders.apk` par mojood hai aur deploy ke baad `ht
 - **Poora app + future updates** — APK ke andar full-screen WebView `https://kaam-os-v1.vercel.app` kholta hai, is liye website ke sab features (Aashi, tasks, projects, Burraq, Ravaluxe, Custom Products, Memory & Reminders, Settings) APK mein hain. Website par naya deploy hone par APK khud naya version dikhata hai; APK dobara build sirf native changes ke liye zaroori hai.
 - **Native reminders** — background foreground service, JobScheduler, exact alarms, boot receiver, notification Done action aur Urdu TTS native Android mein hain; website ka web reminder banner APK ke andar duplicate nahi hota.
 - **Voice** — APK ke andar Aashi ka mic native Android `SpeechRecognizer` se chalta hai (WebView ka Web Speech API use nahi hota); pehli baar mic permission allow karein.
+- **Gallery, camera aur downloads (APK 1.2)** — Ravaluxe media upload par tap karne se “Gallery / files se chunein”, “Camera se photo khinchein” aur “Camera se video banayein” options milte hain; JSON backup restore ke liye system file picker khulta hai. Camera se li gayi photo/video phone gallery mein bhi save hoti hai. Backup JSON aur CSV export download ho kar phone ke **Downloads** folder mein save hote hain (Android 8/9 par storage permission maangi jayegi; deny karne par app ke Download folder mein save hoga).
 
 1. Phone par **Settings > Security > Unknown sources / Install unknown apps** allow karein (browser/file manager jo APK khole).
 2. APK install/update karein — **Kaam OS** (Android 8.0 ya naya; package `com.uzair.aashi.reminders`). Purani **Aashi Reminders** APK ke upar seedha install ho jata hai; same package aur debug signature hai.
@@ -282,7 +283,8 @@ Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL 
 - **“Memory & Reminders setup baqi hai”** — Supabase SQL Editor mein `supabase/migrations/20261227_aashi_memory_reminders.sql` chalayein; uske baad page refresh karein.
 - **Reminder banate waqt “waqt guzar chuka hai”** — PKT mein future ka time dein (misaal “aaj sham 6 baje” ya “kal subah 9 baje”).
 - **Android app mein reminder nahi aa raha** — Kaam OS mein **Memory & Reminders → Reminder settings kholein** se Reminders ON ho, Notifications + Alarm + Battery permissions allow hon, aur OEM Autostart allow ho. Reminder Settings mein “Abhi sync karein” dabayen; ongoing notification “Kaam OS reminders on hain” nazar aani chahiye. Phone par internet aur sahi PKT time zaroori hai.
-- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders APK ke upar naya Kaam OS APK (version 1.1) seedha install ho jata hai.
+- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders/Kaam OS APK ke upar naya Kaam OS APK (version 1.2) seedha install ho jata hai (same package aur debug signature).
+- **APK mein photo/video upload ya download kaam nahi kar raha** — Naya APK 1.2 install karein aur app ko poori tarah band karke dobara kholein. Ravaluxe media upload par Gallery/Camera options aane chahiye; backup/CSV download par notification aati hai aur file phone ke Downloads folder mein hoti hai. Android 8/9 par storage permission allow karein.
 - **Android app “Session khatam” ya login fail** — App ke andar Kaam OS ke login page par wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein. Native reminders bhi naye login ke baad khud resume ho jate hain.
 - **Android app mein Aashi mic kaam nahi kar raha** — Pehli baar Aashi on karte waqt Microphone permission allow karein; agar pehle deny kiya tha to phone Settings → Apps → Kaam OS → Permissions se Microphone allow karein. Voice recognition ke liye device par Google speech service aur internet zaroori hai.
 - **APK mein naya website feature nahi aa raha** — App poori tarah band karke dobara kholein (ya phone restart karein); WebView live site load karta hai, is liye internet chahiye. Native APK changes ke liye naya APK build/install zaroori hai.
@@ -366,5 +368,5 @@ android/
     ReminderService.java, AlarmScheduler.java, SyncManager.java, Prefs.java, ...  Native reminders
 public/
   icon.svg                  App icon / favicon (Aashi)
-  aashi-reminders.apk       Downloadable full Kaam OS Android APK (WebView + native reminders)
+  aashi-reminders.apk       Downloadable full Kaam OS Android APK 1.2 (WebView + native reminders + gallery/camera picker + downloads)
 ```
