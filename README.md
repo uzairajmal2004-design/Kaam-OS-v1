@@ -1,6 +1,6 @@
 # Aashi (Next.js)
 
-Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai: **“Aashi”** kehne par har section se hands-free baat hoti hai, jawab native Urdu voice mein sunai dete hain, tasks chalte hain, mausam aur web search hota hai, aur `ravaluxe.com` ke aaj ke visitors/orders bataye jate hain. Ab Aashi **yaad rakhti hai** aur **waqt par yaad dilati hai** — memory aur timed reminders ke saath. **Android APK mein poora Kaam OS** chalta hai (WebView mein live website) aur website ki future updates APK mein khud aa jati hain; background reminders ke liye native service, exact alarms aur Urdu awaaz APK mein hain.
+Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai: **“Aashi”** kehne par har section se hands-free baat hoti hai, jawab native Urdu voice mein sunai dete hain, tasks chalte hain, mausam aur web search hota hai, aur `ravaluxe.com` ke aaj ke visitors/orders bataye jate hain. Ab Aashi **yaad rakhti hai** aur **waqt par yaad dilati hai** — memory aur timed reminders ke saath. **Ravaluxe** section ab watch business ka poora manual workflow bhi manage karta hai (orders, products/stock, sourcing, purchases, AI content drafts, ads, reports, backup). **Android APK mein poora Kaam OS** chalta hai (WebView mein live website) aur website ki future updates APK mein khud aa jati hain; background reminders ke liye native service, exact alarms aur Urdu awaaz APK mein hain.
 
 Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai.
 
@@ -14,6 +14,7 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Mobile app design** — bottom navigation, "More" bottom sheet, toast messages, smooth animations, desktop par beech mein mobile-width frame.
 - **Wahi Supabase table `tasks`** — columns `id, title, done, created_at`. Table ya data ko rename/delete nahi kiya jata; purana data waise hi dikhta hai.
 - **Memory & Reminders** — nayi Supabase tables `aashi_memories` aur `aashi_reminders` (alag migration; purane `tasks` ko chhua nahi jata). Aashi voice se baatein save/search/delete kar sakti hai aur future ke reminders bana/list/done/cancel kar sakti hai. Naya `/memories` page inhe manage karta hai.
+- **Ravaluxe Watch Business** — `/ravaluxe` par dashboard, orders, products/stock, sourcing, purchases, content drafts, ads, reports aur settings. Nayi `ravaluxe_*` tables alag migration se banti hain; purane tables ko chhua nahi jata. Tafseel neeche.
 - **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
 - **Secret keys sirf server par** — Supabase secret key, password aur AI/Ravaluxe keys sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
 
@@ -42,6 +43,21 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Web par delivery** — jab website browser mein khuli ho to `ReminderWatcher` har 20 second mein due reminders check karke banner + browser notification dikhata hai.
 - **Android par delivery** — neeche wale APK mein Kaam OS login karein; wahi reminders phone par native notification + awaaz ke saath aate hain, aur APK mein web wala duplicate reminder banner nahi aata.
 - **Tables aur RLS** — dono nayi tables par RLS on hai, `anon`/`authenticated` roles ko koi access nahi, sirf server-side `service_role`/secret key access karti hai. Existing `tasks` table/data waisa hi rehta hai.
+
+## Ravaluxe Watch Business
+
+`/ravaluxe` ab `ravaluxe.com` ke stats ke saath watch business ka poora manual workflow deta hai: **Dashboard, Orders, Products, Sourcing, Purchases, Content, Ads, Reports, Settings**.
+
+- **Pehle ek baar SQL chalayein** — Supabase Dashboard > apna project > **SQL Editor** mein `supabase/migrations/20261230_ravaluxe_watch_business.sql` ka poora content paste karke **Run** karein. Ye nayi `ravaluxe_*` tables banata hai, purane `tasks`, `aashi_memories`, `aashi_reminders` ko chhua nahi jata, aur private storage bucket `ravaluxe-media` bhi banata hai. Migration chalane se pehle `/ravaluxe` par Urdu setup card dikhega (koi fake data nahi).
+- **Orders aur customers** — WhatsApp/manual orders, advance, items, customer history, delivery/return/reattempt status, courier costs aur packing. Order status badalne par stock/accounting rules lagte hain; order pehle confirm hota hai phir stock reserve/adjust hota hai. Default packing snapshot Rs 139 per order hota hai (settings se change ho sakta hai), petrol/extra trip cost per watch allocate hoti hai.
+- **Products aur stock** — watch cost, suggested price (default 40% markup, sirf guidance), stock-first vs order-first, available/damaged/with supplier breakdown, stock add/adjust aur damage/return actions. Suggested price net profit nahi hai; actual profit order ki asli costs se nikalta hai.
+- **Sourcing aur purchases** — supplier directory, sourcing inbox, purchase trips + items, aur order-first products sirf supplier confirmation/purchase ke baad stock mein aate hain.
+- **Content aur WooCommerce** — AI se listing/content drafts sirf **confirmed facts** se bante hain; missing facts “Confirm karna hai” flag hote hain. Draft approve karke channel listing banai jati hai. WooCommerce official API se product **draft** banana/update karna aur alag explicit button se **publish** karna available hai, lekin har action confirmation ke baad hota hai; koi auto-publish/auto-message/auto-price-change nahi. SKU pehle se maujood ho to duplicate banane ke bajaye confirmation ke baad usi product ko update karta hai; live product update ke liye alag confirmation chahiye.
+- **Ads aur reports** — campaign records + ad spend/petrol allocations orders ke saath link hote hain; reports date range (today/7d/30d/month/last month/all) ke saath delivered sales, final profit (sirf complete delivered orders), incomplete delivered orders, pipeline estimate, status counts, channel/product/campaign breakdown aur CSV export deti hain.
+- **Media** — photos/videos private Supabase bucket `ravaluxe-media` mein save hote hain; signed URLs 6 ghante ke liye bante hain. Max 100 MB per file (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM).
+- **Backup / restore** — Settings se JSON backup download, CSV exports (sales/purchases/ads). Restore sirf `ravaluxe` format ki JSON, 25 MB tak, aur typed `RESTORE` confirmation ke baad chalta hai. CSV import abhi nahi hai.
+- **Manual / Not connected** — PostEx, Publer, social/Daraz/OLX, Meta Ads aur AI image generation ki official API connected nahi hai; UI inke liye manual workflow aur “Not connected” status dikhata hai. Customer ko khud message nahi jata, live prices/listings/ads khud change nahi hote.
+- **WooCommerce permissions** — pehle jaise read-only keys stats ke liye kaafi hain. `/ravaluxe` se official Woo draft/publish use karna ho to REST API key ki permission **Read/Write** honi chahiye (warna 401/403 aayega). Write access live site ke products update/publish kar sakti hai, is liye ye optional hai — na chahiye to manual workflow use karein aur keys Read par rakhein.
 
 ## Android APK (poora Kaam OS)
 
@@ -77,7 +93,7 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk ..\public\aashi-reminders.ap
 
 - `.env.local` mein asli secrets hain. Ye file `.gitignore` mein hai — **kabhi GitHub par upload na karein**.
 - Kisi bhi key ko **`NEXT_PUBLIC_` prefix kabhi na lagayen**; warna wo browser mein chali jayegi.
-- Ravaluxe ke liye sirf **read-only** WooCommerce keys banayen.
+- Ravaluxe stats ke liye **read-only** WooCommerce keys kaafi hain. Official Woo draft/publish use karna ho to hi **Read/Write** key banayen; write key live site ke products badal sakti hai.
 - Secrets kabhi chat mein paste na karein; sirf `.env.local` aur Vercel env vars mein rakhein.
 - Publishable Supabase key (`sb_publishable_...`) use **na karein**; RLS ki wajah se permission error degi.
 - Password change karne par sab existing sessions khud logout ho jaten hain.
@@ -97,8 +113,8 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk ..\public\aashi-reminders.ap
 | `AASHI_DEFAULT_CITY` | Aap ka shehar, misaal `Lahore` | Nahi |
 | `AASHI_TTS_VOICE` | Optional Urdu TTS voice; default `ur-PK-UzmaNeural` | Nahi |
 | `WOOCOMMERCE_URL` | Default `https://ravaluxe.com` | Nahi |
-| `WOOCOMMERCE_CONSUMER_KEY` | WordPress admin > WooCommerce > Settings > Advanced > REST API (Read) | Ravaluxe orders ke liye |
-| `WOOCOMMERCE_CONSUMER_SECRET` | Upar wali key ke saath | Ravaluxe orders ke liye |
+| `WOOCOMMERCE_CONSUMER_KEY` | WordPress admin > WooCommerce > Settings > Advanced > REST API (stats ke liye Read; official draft/publish ke liye Read/Write) | Ravaluxe orders/Woo integration ke liye |
+| `WOOCOMMERCE_CONSUMER_SECRET` | Upar wali key ke saath | Ravaluxe orders/Woo integration ke liye |
 | `GA4_PROPERTY_ID` | GA4 Admin > Property settings (numbers wali ID) | Visitors ke liye |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Google Cloud service account JSON ka `client_email` | Visitors ke liye |
 | `GOOGLE_PRIVATE_KEY` | Usi JSON ka `private_key` | Visitors ke liye |
@@ -140,12 +156,12 @@ Gemini free tier ke rate limits AI Studio mein project ke saath nazar aate hain.
 
 Open-Meteo free hai. Sirf chahain to `AASHI_DEFAULT_CITY=Karachi` (ya apna shehar) set karein; warna `Lahore` use hoga.
 
-### 4. Ravaluxe orders — WooCommerce read-only keys
+### 4. Ravaluxe orders — WooCommerce keys
 
-`ravaluxe.com` WordPress + WooCommerce par hai. Orders ke liye:
+`ravaluxe.com` WordPress + WooCommerce par hai. Stats/orders ke liye:
 1. WordPress admin (`https://ravaluxe.com/wp-admin`) mein login karein.
 2. **WooCommerce > Settings > Advanced > REST API > Add key**.
-3. Description: `Aashi stats`; User: apna admin user; **Permissions: Read**.
+3. Description: `Aashi stats`; User: apna admin user. Sirf stats chahiye to **Permissions: Read** rakhein. `/ravaluxe` se official Woo **draft/publish** bhi karna ho to **Read/Write** chunein (ye live site products badal/publish kar sakta hai).
 4. **Generate API key** → `Consumer key` (`ck_...`) aur `Consumer secret` (`cs_...`) copy karein.
 5. `.env.local` mein:
    ```env
@@ -155,7 +171,7 @@ Open-Meteo free hai. Sirf chahain to `AASHI_DEFAULT_CITY=Karachi` (ya apna sheha
    `WOOCOMMERCE_URL` default `https://ravaluxe.com` hai, badalne ki zaroorat nahi.
 6. Vercel env vars mein bhi add karein aur redeploy karein.
 
-> WordPress admin access kisi aur ke paas ho to unse ye read-only keys mangwa lein. Keys chat mein paste na karein.
+> WordPress admin access kisi aur ke paas ho to unse keys mangwa lein. Keys chat mein paste na karein. Read/Write key tabhi banayen jab aap `/ravaluxe` se draft/publish khud control karna chahte hon.
 
 ### 5. Ravaluxe visitors — GA4 + service account
 
@@ -217,7 +233,7 @@ Agar `.env.local` dobara banana ho to `.env.example` copy karein aur asli values
 
 App pehle se deploy hai. Nayi Aashi settings ke liye:
 
-1. Supabase Dashboard > **SQL Editor** mein `supabase/migrations/20261227_aashi_memory_reminders.sql` chalayein (agar abhi tak nahi chalayi).
+1. Supabase Dashboard > **SQL Editor** mein dono migrations chalayein (agar abhi tak nahi chalayi): `supabase/migrations/20261227_aashi_memory_reminders.sql` aur `supabase/migrations/20261230_ravaluxe_watch_business.sql`.
 2. Vercel > apna project > **Settings > Environment Variables** kholein.
 3. Ye naye variables add karein (Production + Preview dono):
    - `AI_API_KEY` (Sensitive)
@@ -227,6 +243,7 @@ App pehle se deploy hai. Nayi Aashi settings ke liye:
 5. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
 6. Deploy ke baad live site kholein, login karein, **Aashi** tab par mic permission dein, phir kisi bhi section mein **“Aashi”** bol kar poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao". Aakhir mein **“Aashi so jao”** bol kar conversation band karein.
 7. Memory/reminders test karein: **“Aashi, PostEx par book karna hai, sham 5 baje yaad dilana”** — jawab mein reminder save hona chahiye; phir `/memories` par reminder dikhega. Phone par `/memories` se Kaam OS APK download/update karke login karein aur pehli baar khulne wale Reminder Settings mein reminders ON karein.
+8. Ravaluxe test karein: `/ravaluxe` kholein, dashboard → order banayen → stock/product update check karein → Settings mein integration status dekhein. Agar setup card aaye to migration step dobara check karein.
 
 Code update karne ke liye:
 
@@ -269,6 +286,10 @@ Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL 
 - **Android app “Session khatam” ya login fail** — App ke andar Kaam OS ke login page par wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein. Native reminders bhi naye login ke baad khud resume ho jate hain.
 - **Android app mein Aashi mic kaam nahi kar raha** — Pehli baar Aashi on karte waqt Microphone permission allow karein; agar pehle deny kiya tha to phone Settings → Apps → Kaam OS → Permissions se Microphone allow karein. Voice recognition ke liye device par Google speech service aur internet zaroori hai.
 - **APK mein naya website feature nahi aa raha** — App poori tarah band karke dobara kholein (ya phone restart karein); WebView live site load karta hai, is liye internet chahiye. Native APK changes ke liye naya APK build/install zaroori hai.
+- **`/ravaluxe` par setup card aa raha hai** — Supabase SQL Editor mein `supabase/migrations/20261230_ravaluxe_watch_business.sql` chalayein, phir page refresh karein. Purane tables/data ko koi nuqsan nahi hota.
+- **Ravaluxe media upload fail / bucket error** — Supabase Storage mein `ravaluxe-media` bucket migration se banta hai; SQL poora chala tha confirm karein aur file 100 MB se chhoti + allowed type (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM) rakhein.
+- **WooCommerce 401/403 (Ravaluxe)** — stats ke liye key Read ho; draft/publish ke liye Read/Write chahiye. Keys galat/revoke hon to nayi key banayen; write key sirf tab use karein jab live changes khud karna hon.
+- **Ravaluxe restore nahi ho raha** — sirf `ravaluxe` app ka JSON backup (25 MB tak) chale ga, aur confirmation box mein bilkul `RESTORE` likhna zaroori hai. CSV import support nahi hai, sirf export.
 
 ## Project structure
 
@@ -276,7 +297,7 @@ Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL 
 src/
   app/
     layout.tsx              Root layout, font, Aashi metadata, manifest
-    globals.css             Poori mobile-app design system + Aashi styles
+    globals.css             Poori mobile-app design system + Aashi + Ravaluxe styles
     manifest.ts             PWA manifest (Aashi)
     page.tsx                / -> /dashboard ya /login
     login/                  Login page + login server action
@@ -286,6 +307,10 @@ src/
     api/auth/mobile-token/route.ts  Cookie session -> native APK token handoff (AndroidBridgeSync)
     api/reminders/route.ts  Device sync: pending reminders (GET)
     api/reminders/[id]/route.ts  Reminder notified/done/cancelled (PATCH)
+    api/ravaluxe/route.ts   Ravaluxe bootstrap (GET) + validated actions (POST)
+    api/ravaluxe/upload/route.ts  Authenticated media upload to ravaluxe-media
+    api/ravaluxe/integrations/route.ts  AI/Woo/Storage integration status (GET)
+    api/ravaluxe/export/route.ts  JSON backup + CSV exports (sales/purchases/ads)
     (app)/                  Protected area (login zaroori)
       layout.tsx            Session check + AppShell
       actions.ts            Logout action
@@ -293,7 +318,8 @@ src/
       my-tasks/             Tasks page + add/edit/toggle/delete actions
       memories/             Memory & Reminders page + server actions
       aashi/                Aashi voice assistant page
-      projects/ burraq/ ravaluxe/ custom-products/ settings/
+      ravaluxe/             Ravaluxe watch business server page + setup card
+      projects/ burraq/ custom-products/ settings/
   components/
     AashiClient.tsx         Voice-first /aashi setup page (no visible transcript)
     aashi/AashiVoiceProvider.tsx  Global wake-word/standby, Web Speech API, TTS playback, local history
@@ -305,11 +331,20 @@ src/
     MemoryBoard.tsx         Memory/reminder UI (add/delete/done/cancel)
     ReminderWatcher.tsx     Web due-reminder polling; APK mein native reminders ON hon to skip
     TasksBoard.tsx, LoginForm.tsx, BrandMark.tsx, Icons.tsx, etc.
+    ravaluxe/               Workspace, tabs (dashboard/orders/products/sourcing/purchases/content/ads/reports/settings), shared UI + modals
   lib/
     auth.ts                 Password check + signed session cookie/bearer helpers
     memory.ts               Memories/reminders queries, PKT time, secret filtering
     supabase.ts             Server-only Supabase admin client
     tasks.ts                `tasks` table queries
+    ravaluxe/
+      constants.ts          Labels, tones, status groups, channel options
+      types.ts              Ravaluxe DB/bootstrap/API types
+      calculations.ts       PKT dates, pricing, packing, profit, reports, CSV helpers
+      db.ts                 Bootstrap load, signed media URLs, setup errors
+      actions.ts            Validated mutations, stock/order logic, backup restore
+      backup.ts             JSON backup/restore checks
+      integrations.ts       AI content, WooCommerce status/draft/publish, integration status
     assistant/
       agent.ts              Aashi native-Urdu system prompt + memory/PKT context + tool loop
       tools.ts              Tool definitions/executor + delete confirmation guard + memory/reminder tools
@@ -321,6 +356,7 @@ src/
 supabase/
   migrations/
     20261227_aashi_memory_reminders.sql  New memory/reminder tables + RLS (supabase SQL Editor mein chalayein)
+    20261230_ravaluxe_watch_business.sql  New ravaluxe_* tables + RLS + private ravaluxe-media bucket (supabase SQL Editor mein chalayein)
 android/
   app/src/main/java/com/uzair/aashi/reminders/
     MainActivity.java       Full-screen WebView (Kaam OS) + AndroidApp/AndroidVoice bridges
