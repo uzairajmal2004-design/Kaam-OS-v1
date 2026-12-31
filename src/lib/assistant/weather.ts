@@ -22,6 +22,10 @@ export type WeatherResult =
 
 const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const FORECAST_CACHE_TTL_MS = 5 * 60 * 1000;
+const WEATHER_TIMEOUT_MS = 7000;
+const CACHE_MAX_ENTRIES = 60;
 
 const WEATHER_CODES: Record<number, string> = {
   0: 'Clear sky',
@@ -93,6 +97,35 @@ type ForecastResponse = {
   };
 };
 
+type GeoPlace = NonNullable<GeocodingResponse['results']>[number];
+type CachedValue<T> = { expiresAt: number; value: T };
+
+const geoCache = new Map<string, CachedValue<GeoPlace>>();
+const forecastCache = new Map<string, CachedValue<Extract<WeatherResult, { ok: true }>>>();
+
+function readCache<T>(cache: Map<string, CachedValue<T>>, key: string): T | null {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeCache<T>(
+  cache: Map<string, CachedValue<T>>,
+  key: string,
+  value: T,
+  ttlMs: number,
+): void {
+  if (cache.size >= CACHE_MAX_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (typeof oldestKey === 'string') cache.delete(oldestKey);
+  }
+  cache.set(key, { expiresAt: Date.now() + ttlMs, value });
+}
+
 export function getDefaultCity(): string {
   const configured = (process.env.AASHI_DEFAULT_CITY ?? '').trim();
   return configured.length > 0 ? configured : 'Lahore';
@@ -104,28 +137,38 @@ export async function getWeather(city?: string): Promise<WeatherResult> {
   const searchName = requested.split(',')[0]?.trim() || requested;
 
   try {
-    const geoUrl = new URL(GEO_URL);
-    geoUrl.searchParams.set('name', searchName);
-    geoUrl.searchParams.set('count', '1');
-    geoUrl.searchParams.set('language', 'en');
-    geoUrl.searchParams.set('format', 'json');
+    const geoKey = searchName.toLowerCase();
+    let place = readCache(geoCache, geoKey);
 
-    const geoResponse = await fetch(geoUrl, {
-      signal: AbortSignal.timeout(12000),
-      cache: 'no-store',
-    });
-    if (!geoResponse.ok) {
-      return { ok: false, error: `Weather service ne city search fail kar di (HTTP ${geoResponse.status}).` };
-    }
-
-    const geo = (await geoResponse.json()) as GeocodingResponse;
-    const place = geo.results?.[0];
     if (!place) {
-      return {
-        ok: false,
-        error: `"${requested}" naam ki koi jagah nahi mili. Sheher ka doosra naam try karein.`,
-      };
+      const geoUrl = new URL(GEO_URL);
+      geoUrl.searchParams.set('name', searchName);
+      geoUrl.searchParams.set('count', '1');
+      geoUrl.searchParams.set('language', 'en');
+      geoUrl.searchParams.set('format', 'json');
+
+      const geoResponse = await fetch(geoUrl, {
+        signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS),
+        cache: 'no-store',
+      });
+      if (!geoResponse.ok) {
+        return { ok: false, error: `Weather service ne city search fail kar di (HTTP ${geoResponse.status}).` };
+      }
+
+      const geo = (await geoResponse.json()) as GeocodingResponse;
+      place = geo.results?.[0] ?? null;
+      if (!place) {
+        return {
+          ok: false,
+          error: `"${requested}" naam ki koi jagah nahi mili. Sheher ka doosra naam try karein.`,
+        };
+      }
+      writeCache(geoCache, geoKey, place, GEO_CACHE_TTL_MS);
     }
+
+    const forecastKey = `${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`;
+    const cachedForecast = readCache(forecastCache, forecastKey);
+    if (cachedForecast) return cachedForecast;
 
     const forecastUrl = new URL(FORECAST_URL);
     forecastUrl.searchParams.set('latitude', String(place.latitude));
@@ -142,7 +185,7 @@ export async function getWeather(city?: string): Promise<WeatherResult> {
     forecastUrl.searchParams.set('forecast_days', '1');
 
     const forecastResponse = await fetch(forecastUrl, {
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS),
       cache: 'no-store',
     });
     if (!forecastResponse.ok) {
@@ -159,7 +202,7 @@ export async function getWeather(city?: string): Promise<WeatherResult> {
 
     const displayCity = [place.name, place.admin1, place.country].filter(Boolean).join(', ');
 
-    return {
+    const result: Extract<WeatherResult, { ok: true }> = {
       ok: true,
       city: displayCity,
       current: {
@@ -178,6 +221,8 @@ export async function getWeather(city?: string): Promise<WeatherResult> {
         condition: weatherLabel(daily?.weather_code?.[0] ?? undefined),
       },
     };
+    writeCache(forecastCache, forecastKey, result, FORECAST_CACHE_TTL_MS);
+    return result;
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError';
     return {

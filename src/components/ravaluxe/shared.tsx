@@ -18,6 +18,7 @@ import {
   IconCheck,
   IconClipboard,
   IconPlus,
+  IconSparkles,
   IconTrash,
   IconX,
 } from '@/components/Icons';
@@ -442,6 +443,13 @@ export function MediaManager({
   const [linkApproved, setLinkApproved] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [aiMode, setAiMode] = useState<'generate' | 'edit'>('generate');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiUsage, setAiUsage] = useState<MediaUsage>(defaultUsage ?? 'website_main');
+  const [aiSize, setAiSize] = useState('1024x1024');
+  const [aiQuality, setAiQuality] = useState('auto');
+  const [aiSourceId, setAiSourceId] = useState('');
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const items = data.media.filter((item) => {
     if (productId) return item.product_id === productId;
@@ -450,6 +458,46 @@ export function MediaManager({
     return false;
   });
   const uploadingNow = uploading || busyAction === 'upload_media';
+  const aiBusy = busyAction === 'generate_image';
+  const aiConfigured = data.integrations.imageAiConfigured;
+  const aiSourceOptions = items.filter(
+    (item) =>
+      Boolean(item.storage_path) &&
+      ['image/jpeg', 'image/png', 'image/webp'].includes((item.mime_type ?? '').toLowerCase()),
+  );
+  const selectedAiSourceValid = aiSourceOptions.some((item) => item.id === aiSourceId);
+
+  async function handleGenerateImage() {
+    if (!productId) return;
+    setAiError(null);
+    if (!aiConfigured) {
+      setAiError('AI image generation connected nahi hai. Server par OPENAI_API_KEY add karein ya photo manually upload karein.');
+      return;
+    }
+    const prompt = aiPrompt.trim();
+    if (!prompt) {
+      setAiError('AI image ke liye prompt likhein.');
+      return;
+    }
+    if (aiMode === 'edit' && !selectedAiSourceValid) {
+      setAiError('Edit ke liye uploaded JPG, PNG ya WEBP photo chunein.');
+      return;
+    }
+    const result = await runAction('generate_image', {
+      product_id: productId,
+      mode: aiMode,
+      prompt,
+      usage: aiUsage,
+      size: aiSize,
+      quality: aiQuality,
+      ...(aiMode === 'edit' ? { source_media_id: aiSourceId } : {}),
+    });
+    if (result.ok) {
+      setAiPrompt('');
+    } else {
+      setAiError(result.error);
+    }
+  }
 
   async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -514,8 +562,115 @@ export function MediaManager({
         <span className="rl-muted">{items.length} files</span>
       </div>
       <InfoNote tone="slate">
-        Supplier ki original photo alag rakhein. Public listing / WooCommerce mein sirf <strong>approved</strong> photo use hoti hai. Original aur edited dono upload kar sakte hain. AI image generation connected nahi hai — edited photo khud upload karein.
+        Supplier ki original photo alag rakhein. Public listing / WooCommerce mein sirf <strong>approved</strong> photo use hoti hai. Original aur edited dono upload kar sakte hain.{' '}
+        {aiConfigured
+          ? 'AI image generation configured hai; AI photo pehle Not approved mein save hogi.'
+          : 'AI image generation connected nahi hai — edited photo khud upload karein.'}
       </InfoNote>
+
+      {productId ? (
+        <details className="rl-details rl-ai-image-box">
+          <summary>AI image generation / edit (OpenAI)</summary>
+          <div className="rl-ai-image-body">
+            {!aiConfigured ? (
+              <InfoNote tone="slate">
+                AI image generation connected nahi hai. Server par <code>OPENAI_API_KEY</code> set karne ke baad ye tools active honge; tab tak original/edited photo manually upload karein.
+              </InfoNote>
+            ) : null}
+            {aiError ? (
+              <div className="rl-form-error">
+                <IconAlert />
+                <span>{aiError}</span>
+              </div>
+            ) : null}
+            <div className="rl-grid rl-grid-3">
+              <Field label="Mode">
+                <RlSelect value={aiMode} onChange={(event) => setAiMode(event.target.value as 'generate' | 'edit')} disabled={aiBusy}>
+                  <option value="generate">Nayi image generate karein</option>
+                  <option value="edit">Uploaded photo edit karein</option>
+                </RlSelect>
+              </Field>
+              <Field label="Size">
+                <RlSelect value={aiSize} onChange={(event) => setAiSize(event.target.value)} disabled={aiBusy}>
+                  <option value="1024x1024">1024 × 1024 (square)</option>
+                  <option value="1024x1536">1024 × 1536 (portrait)</option>
+                  <option value="1536x1024">1536 × 1024 (landscape)</option>
+                  <option value="auto">Auto</option>
+                </RlSelect>
+              </Field>
+              <Field label="Quality">
+                <RlSelect value={aiQuality} onChange={(event) => setAiQuality(event.target.value)} disabled={aiBusy}>
+                  <option value="auto">Auto</option>
+                  <option value="low">Low (tez / sasta)</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </RlSelect>
+              </Field>
+              <Field label="Usage / jagah">
+                <RlSelect value={aiUsage} onChange={(event) => setAiUsage(event.target.value as MediaUsage)} disabled={aiBusy}>
+                  {MEDIA_USAGES.map((usage) => (
+                    <option key={usage} value={usage}>
+                      {MEDIA_USAGE_LABELS[usage]}
+                    </option>
+                  ))}
+                </RlSelect>
+              </Field>
+              {aiMode === 'edit' ? (
+                <Field
+                  label="Source photo (uploaded)"
+                  required
+                  className="rl-span-2"
+                  hint="Sirf is product ki uploaded JPG/PNG/WEBP photo (10 MB tak). External link photo pehle download karke upload karein."
+                >
+                  <RlSelect value={aiSourceId} onChange={(event) => setAiSourceId(event.target.value)} disabled={aiBusy}>
+                    <option value="">{aiSourceOptions.length === 0 ? 'Koi uploaded eligible photo nahi' : 'Source photo chunein'}</option>
+                    {aiSourceOptions.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.file_name ?? item.storage_path} ({item.variant})
+                      </option>
+                    ))}
+                  </RlSelect>
+                </Field>
+              ) : null}
+              <Field
+                label="Prompt"
+                required
+                className="rl-span-2"
+                hint={`${aiPrompt.length}/4000 — sirf product ki confirmed details likhein; AI ko exact original dikhane ka dawa na karein.`}
+              >
+                <RlTextarea
+                  rows={3}
+                  value={aiPrompt}
+                  onChange={(event) => setAiPrompt(event.target.value)}
+                  maxLength={4000}
+                  disabled={aiBusy}
+                  placeholder="Misal: Luxury watch ko white background par studio lighting mein dikhayein, brand text aur dial details original rakhein..."
+                />
+              </Field>
+            </div>
+            <div className="rl-form-actions">
+              <span className="rl-muted rl-small">
+                AI image Not approved media mein save hogi. Public listing mein tab hi jayegi jab aap approve karenge. Image banane mein 10–30 seconds lag sakte hain.
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => void handleGenerateImage()}
+                disabled={
+                  aiBusy ||
+                  busyAction !== null ||
+                  !aiConfigured ||
+                  !aiPrompt.trim() ||
+                  (aiMode === 'edit' && !selectedAiSourceValid)
+                }
+              >
+                {aiBusy ? <span className="spinner" /> : <IconSparkles />}
+                {aiBusy ? 'Image ban rahi hai...' : aiMode === 'edit' ? 'AI se edit karein' : 'AI image generate karein'}
+              </button>
+            </div>
+          </div>
+        </details>
+      ) : null}
 
       <div className="rl-upload-box">
         <div className="rl-grid rl-grid-3">

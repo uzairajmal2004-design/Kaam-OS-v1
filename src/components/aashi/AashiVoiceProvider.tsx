@@ -59,7 +59,8 @@ const CHAT_STORAGE_KEY = 'aashi-chat-v1';
 const PREFS_STORAGE_KEY = 'aashi-voice-prefs-v1';
 const MAX_STORED_MESSAGES = 30;
 const MAX_SPEECH_CHARS = 1500;
-const ACK_TEXT = 'جی عزیر، فرمائیے۔';
+const TTS_CHUNK_CHARS = 280;
+const TTS_WARM_INTERVAL_MS = 60 * 1000;
 const API_ERROR_SPEECH =
   'معاف کیجیے عزیر، ابھی جواب نہیں مل رہا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔';
 const RECOGNITION_LANGUAGES = ['ur-PK', 'hi-IN'];
@@ -78,6 +79,38 @@ export function useAashiVoice(): AashiVoiceContextValue {
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function splitSpeechChunks(text: string, maxChars = TTS_CHUNK_CHARS): string[] {
+  const sentenceParts = text.match(/[^۔؟?!.!?]+[۔؟?!.!?]*/gu) ?? [text];
+  const pieces: string[] = [];
+
+  for (const raw of sentenceParts) {
+    let remaining = raw.trim();
+    while (remaining.length > maxChars) {
+      let cut = remaining.lastIndexOf(' ', maxChars);
+      if (cut < Math.floor(maxChars / 2)) cut = maxChars;
+      const piece = remaining.slice(0, cut).trim();
+      if (piece) pieces.push(piece);
+      remaining = remaining.slice(cut).trim();
+    }
+    if (remaining) pieces.push(remaining);
+  }
+
+  const chunks: string[] = [];
+  let current = '';
+  for (const piece of pieces) {
+    if (!current) {
+      current = piece;
+    } else if (current.length + 1 + piece.length <= maxChars) {
+      current = `${current} ${piece}`;
+    } else {
+      chunks.push(current);
+      current = piece;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
 }
 
 function readStoredMessages(): ChatItem[] {
@@ -156,9 +189,9 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
   const messagesRef = useRef<ChatItem[]>([]);
   const apiAbortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
   const speechGenRef = useRef(0);
   const audioPrimedRef = useRef(false);
+  const ttsWarmedAtRef = useRef(0);
 
   const setModeSafe = (next: AashiVoiceMode) => {
     modeRef.current = next;
@@ -206,17 +239,6 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     return audioRef.current;
   };
 
-  const releaseAudioUrl = () => {
-    if (audioUrlRef.current) {
-      try {
-        URL.revokeObjectURL(audioUrlRef.current);
-      } catch {
-        // Ignore.
-      }
-      audioUrlRef.current = null;
-    }
-  };
-
   const invalidateSpeech = (): number => {
     speechGenRef.current += 1;
     const audio = audioRef.current;
@@ -231,7 +253,6 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
         // Ignore.
       }
     }
-    releaseAudioUrl();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -272,6 +293,20 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     } catch {
       audioPrimedRef.current = false;
     }
+  };
+
+  const warmTts = (): void => {
+    if (typeof window === 'undefined') return;
+    const now = Date.now();
+    if (now - ttsWarmedAtRef.current < TTS_WARM_INTERVAL_MS) return;
+    ttsWarmedAtRef.current = now;
+    void fetch('/api/tts?warm=1', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => {
+      // Warm-up is best effort; the real TTS request will surface errors if needed.
+    });
   };
 
   const speakWithBrowser = (
@@ -333,7 +368,8 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
   const speakText = (rawText: string, onDone?: () => void): void => {
     const generation = invalidateSpeech();
     const text = cleanTextForSpeech(rawText).slice(0, MAX_SPEECH_CHARS);
-    if (!text) {
+    const chunks = splitSpeechChunks(text);
+    if (chunks.length === 0) {
       if (generation === speechGenRef.current) onDone?.();
       return;
     }
@@ -346,47 +382,61 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
       onDone?.();
     };
 
-    void (async () => {
-      try {
-        const response = await fetch('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
-          signal: AbortSignal.timeout(20000),
-        });
-        if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
-        const blob = await response.blob();
-        if (generation !== speechGenRef.current) return;
-        if (!blob.size) throw new Error('Empty TTS audio');
+    const detachAudioHandlers = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.onended = null;
+      audio.onerror = null;
+    };
 
-        const url = URL.createObjectURL(blob);
-        audioUrlRef.current = url;
-        const audio = getAudio();
-        audio.muted = false;
-        audio.volume = 1;
-        audio.src = url;
-        audio.onended = () => {
-          if (generation !== speechGenRef.current) return;
-          releaseAudioUrl();
-          finish();
-        };
-        audio.onerror = () => {
-          if (generation !== speechGenRef.current) return;
-          releaseAudioUrl();
-          if (!speakWithBrowser(text, generation, finish)) {
-            setErrorSafe('Urdu awaaz abhi chal nahi rahi. Internet check karein.');
-            finish();
-          }
-        };
-        await audio.play();
-      } catch {
-        if (generation !== speechGenRef.current) return;
-        if (!speakWithBrowser(text, generation, finish)) {
-          setErrorSafe('Urdu awaaz abhi chal nahi rahi. Internet check karein.');
-          finish();
-        }
+    const fallbackToBrowser = (fromIndex: number) => {
+      if (generation !== speechGenRef.current) return;
+      const remaining = chunks.slice(fromIndex).join(' ');
+      if (!speakWithBrowser(remaining, generation, finish)) {
+        setErrorSafe('Urdu awaaz abhi chal nahi rahi. Internet check karein.');
+        finish();
       }
-    })();
+    };
+
+    const playChunk = (index: number): void => {
+      if (generation !== speechGenRef.current) return;
+      if (index >= chunks.length) {
+        finish();
+        return;
+      }
+
+      const audio = getAudio();
+      audio.muted = false;
+      audio.volume = 1;
+      let settled = false;
+
+      const handleEnded = () => {
+        if (settled || generation !== speechGenRef.current) return;
+        settled = true;
+        detachAudioHandlers();
+        playChunk(index + 1);
+      };
+      const handleFailure = () => {
+        if (settled || generation !== speechGenRef.current) return;
+        settled = true;
+        detachAudioHandlers();
+        fallbackToBrowser(index);
+      };
+
+      audio.onended = handleEnded;
+      audio.onerror = handleFailure;
+      audio.src = `/api/tts?text=${encodeURIComponent(chunks[index] ?? '')}`;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.catch((error: unknown) => {
+          if (generation !== speechGenRef.current) return;
+          if (error instanceof Error && error.name === 'AbortError') return;
+          handleFailure();
+        });
+      }
+    };
+
+    playChunk(0);
   };
 
   const scheduleRecognitionRestart = (target: 'standby' | 'active', delay = 250): void => {
@@ -485,19 +535,13 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
 
     setErrorSafe(null);
     setModeSafe('active');
+    warmTts();
     if (wake.command) {
       void processCommand(wake.command);
       return;
     }
-    if (!ttsEnabledRef.current) {
-      setActivitySafe('listening');
-      startRecognition('active');
-      return;
-    }
-    setActivitySafe('speaking');
-    speakText(ACK_TEXT, () => {
-      resumeActiveListening();
-    });
+    setActivitySafe('listening');
+    startRecognition('active');
   };
 
   const startRecognition = (target: 'standby' | 'active'): void => {
@@ -684,6 +728,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     invalidateSpeech();
     if (mountedRef.current) setActivitySafe('thinking');
     setErrorSafe(null);
+    warmTts();
 
     const userItem: ChatItem = { id: makeId(), role: 'user', content: text };
     const nextMessages = [...messagesRef.current, userItem].slice(-MAX_STORED_MESSAGES);
@@ -794,6 +839,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     if (modeRef.current === 'active') return;
 
     primeAudio();
+    warmTts();
     autoListenRef.current = true;
     persistPrefs();
     if (apiAbortRef.current) {
@@ -824,6 +870,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     }
 
     primeAudio();
+    warmTts();
     autoListenRef.current = true;
     persistPrefs();
     if (apiAbortRef.current) {

@@ -100,7 +100,7 @@ export default function DashboardTab() {
     { title: 'Supplier confirm', count: supplierPending.length, text: 'Supplier se availability / price confirm karni hai.', tab: 'orders', tone: 'amber' },
     { title: 'Purchase karna hai', count: purchasePending.length, text: 'Order confirm hai magar purchase pending.', tab: 'orders', tone: 'amber' },
     { title: 'Packing / parcel', count: packingPending.length, text: 'Parcel tayyar kar ke courier ke liye ready karna hai.', tab: 'orders', tone: 'violet' },
-    { title: 'PostEx booking pending', count: bookingPending.length, text: 'Courier booking pending hai (manual booking).', tab: 'orders', tone: 'amber' },
+    { title: 'PostEx booking pending', count: bookingPending.length, text: 'Courier booking pending hai — Orders tab se PostEx book karein ya portal manually use karein.', tab: 'orders', tone: 'amber' },
     { title: 'Pickup ka intezar', count: pickupPending.length, text: 'Booked parcels jinhe pickup karna hai.', tab: 'orders', tone: 'sky' },
     { title: 'Transit mein', count: transitOrders.length, text: 'Raste mein hain — delivery track karein.', tab: 'orders', tone: 'sky' },
     { title: 'Failed delivery', count: failedOrders.length, text: 'Customer se rabta karein ya return process karein.', tab: 'orders', tone: 'rose' },

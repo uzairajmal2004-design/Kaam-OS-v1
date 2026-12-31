@@ -51,6 +51,8 @@ import {
   syncWooListing,
 } from './integrations';
 import { restoreRavaluxeBackup } from './backup';
+import { generateOrEditProductImage } from './image-ai';
+import { bookPostExOrder, getPostExPickupOptions, trackPostExOrder } from './postex';
 import type {
   ApiResult,
   ContentDraft,
@@ -1767,6 +1769,24 @@ export async function executeRavaluxeAction(action: string, payload: Payload): P
         const result = await publishWooListing(payload);
         return { ok: true, message: result.message, data: { listingId: result.listingId } };
       }
+      case 'generate_image': {
+        const result = await generateOrEditProductImage(payload);
+        return { ok: true, message: result.message, data: { mediaId: result.mediaId } };
+      }
+      case 'postex_options': {
+        const result = await getPostExPickupOptions();
+        return {
+          ok: true,
+          message: result.pickups.length > 0
+            ? 'PostEx pickup addresses load ho gaye.'
+            : 'PostEx account mein koi pickup address nahi mila.',
+          data: result,
+        };
+      }
+      case 'postex_book':
+        return { ok: true, ...(await bookPostExOrder(payload)) };
+      case 'postex_track':
+        return { ok: true, ...(await trackPostExOrder(payload)) };
       default:
         return { ok: false, error: 'Ye Ravaluxe action maujood nahi hai.' };
     }

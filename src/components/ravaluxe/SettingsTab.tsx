@@ -104,11 +104,11 @@ const INTEGRATION_META: { key: IntegrationKey; label: string; note: string }[] =
   { key: 'ai', label: 'AI content', note: 'Draft generation (approval aap karte hain)' },
   { key: 'storage', label: 'Supabase Storage', note: 'Private photos/videos bucket' },
   { key: 'woocommerce', label: 'WooCommerce', note: 'Official REST API — draft aur publish' },
-  { key: 'postex', label: 'PostEx', note: 'Booking portal manual' },
+  { key: 'postex', label: 'PostEx', note: 'Official API — confirm par booking, read-only tracking' },
   { key: 'publer', label: 'Publer', note: 'Social scheduling manual' },
   { key: 'social', label: 'Social / marketplaces', note: 'Instagram, Facebook, TikTok, Daraz, OLX' },
   { key: 'ads', label: 'Meta Ads / Google Ads', note: 'Spend aur campaigns manual' },
-  { key: 'imageAi', label: 'AI image generation', note: 'Photos manual upload / edit' },
+  { key: 'imageAi', label: 'AI image generation', note: 'OpenAI image generate/edit — approve aap karte hain' },
 ];
 
 const EXPORT_LINKS = [
@@ -626,7 +626,11 @@ function IntegrationsSection({ data }: { data: ReturnType<typeof useRavaluxe>['d
                       ? 'AI key configured hai.'
                       : item.key === 'woocommerce' && data.integrations.woocommerceConfigured
                         ? 'WooCommerce keys configured hain.'
-                        : 'Status abhi nahi mila.')}
+                        : item.key === 'postex' && data.integrations.postexConfigured
+                          ? 'PostEx token configured hai; status check karein.'
+                          : item.key === 'imageAi' && data.integrations.imageAiConfigured
+                            ? 'OpenAI image key configured hai; status check karein.'
+                            : 'Status abhi nahi mila.')}
               </p>
               {item.key === 'woocommerce' && webhookSite ? (
                 <p className="rl-muted rl-small">Site: {webhookSite}</p>
@@ -642,10 +646,12 @@ function IntegrationsSection({ data }: { data: ReturnType<typeof useRavaluxe>['d
         <ul>
           <li><code>AI_API_KEY</code> (ya <code>GEMINI_API_KEY</code> / <code>GOOGLE_AI_STUDIO_API_KEY</code> / <code>GROQ_API_KEY</code>) — AI content draft ke liye.</li>
           <li><code>WOOCOMMERCE_URL</code>, <code>WOOCOMMERCE_CONSUMER_KEY</code>, <code>WOOCOMMERCE_CONSUMER_SECRET</code> — official WooCommerce REST API (read/write permissions chahiye).</li>
+          <li><code>POSTEX_API_TOKEN</code> — official PostEx API. Optional: <code>POSTEX_BASE_URL</code> (default <code>https://api.postex.pk</code>) aur <code>POSTEX_PICKUP_ADDRESS_CODE</code> (default pickup; warna booking modal mein account se chuna jata hai).</li>
+          <li><code>OPENAI_API_KEY</code> — OpenAI image generation/edit ke liye. Optional: <code>OPENAI_IMAGE_MODEL</code>, <code>OPENAI_BASE_URL</code>.</li>
           <li>Keys add karne ke baad Vercel par redeploy ya local server restart zaroori hai. Keys kabhi browser mein expose nahi hoti.</li>
         </ul>
         <p className="rl-muted rl-small">
-          PostEx, Publer, Instagram/Facebook/TikTok, Daraz, OLX, Meta Ads aur AI image generation official APIs ke baghair manual hain. Customers ko automatic message, auto booking, auto publish ya live price change kabhi nahi hota.
+          PostEx aur AI image generation official APIs se connect hote hain jab server env keys set hon. PostEx booking sirf confirmation ke baad hoti hai, tracking read-only hai, aur AI photo approve hone tak public listing mein nahi jati. Publer, Instagram/Facebook/TikTok, Daraz, OLX aur Meta Ads manual hain. Customers ko automatic message, auto publish ya live price change kabhi nahi hota.
         </p>
       </div>
     </section>

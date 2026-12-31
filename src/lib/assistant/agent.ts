@@ -108,14 +108,14 @@ async function buildSystemPrompt(): Promise<string> {
 - Saved memories and reminders could not be loaded right now because of a database problem. Do not claim there are none; mention briefly that the database is not responding if relevant.`;
   } else {
     const memoryLines = memoryContext.memories
-      .slice(0, 40)
+      .slice(0, 25)
       .map(
         (memory) =>
-          `- [#${memory.id}${memory.category ? `, ${memory.category}` : ''}] ${memory.content.slice(0, 320)}`,
+          `- [#${memory.id}${memory.category ? `, ${memory.category}` : ''}] ${memory.content.slice(0, 260)}`,
       )
       .join('\n');
     const reminderLines = memoryContext.reminders
-      .slice(0, 20)
+      .slice(0, 12)
       .map(
         (reminder) =>
           `- [#${reminder.id}] ${reminder.title} — ${formatPktDateTime(reminder.due_at)} PKT (${reminder.due_at})${reminder.notified_at ? ' [already notified]' : ''}`,
@@ -395,26 +395,30 @@ export async function runAssistant(inputMessages: ChatMessage[]): Promise<Assist
 
     conversation.push({ role: 'assistant', content: content || '', tool_calls: toolCalls });
 
-    for (const call of toolCalls) {
-      let execution: ToolExecution;
-      try {
-        execution = await executeTool(call.function.name, call.function.arguments, { history });
-      } catch (error) {
-        console.error(
-          `Aashi tool "${call.function.name}" failed:`,
-          error instanceof Error ? error.message : 'unknown error',
-        );
-        execution = { result: { ok: false, error: 'Tool chalane mein masla ho gaya.' } };
-      }
+    const executions = await Promise.all(
+      toolCalls.map(async (call): Promise<ToolExecution> => {
+        try {
+          return await executeTool(call.function.name, call.function.arguments, { history });
+        } catch (error) {
+          console.error(
+            `Aashi tool "${call.function.name}" failed:`,
+            error instanceof Error ? error.message : 'unknown error',
+          );
+          return { result: { ok: false, error: 'Tool chalane mein masla ho gaya.' } };
+        }
+      }),
+    );
 
+    executions.forEach((execution, index) => {
+      const call = toolCalls[index];
+      if (!call) return;
       if (execution.action) actions.push(execution.action);
-
       conversation.push({
         role: 'tool',
         tool_call_id: call.id,
         content: JSON.stringify(execution.result).slice(0, MAX_TOOL_RESULT_CHARS),
       });
-    }
+    });
   }
 
   throw new AssistantError('Aashi jawab nahi bana saki. Dobara try karein.', 500);

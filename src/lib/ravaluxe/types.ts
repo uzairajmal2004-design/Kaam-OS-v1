@@ -324,6 +324,8 @@ export type RavaluxeBootstrap = {
   integrations: {
     aiConfigured: boolean;
     woocommerceConfigured: boolean;
+    imageAiConfigured: boolean;
+    postexConfigured: boolean;
   };
   generatedAt: string;
 };

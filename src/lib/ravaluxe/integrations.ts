@@ -3,19 +3,17 @@ import { DRAFT_CHANNELS, type DraftChannel } from './constants';
 import type { ChannelListing, ContentDraft, MediaItem, Product } from './types';
 import {
   RAVALUXE_BUCKET,
+  RavaluxeIntegrationError,
   fail,
   getSettingsRow,
   isAiConfigured,
   isWooConfigured,
   logActivity,
 } from './db';
+import { getImageAiStatus } from './image-ai';
+import { getPostExStatus } from './postex';
 
-export class RavaluxeIntegrationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'RavaluxeIntegrationError';
-  }
-}
+export { RavaluxeIntegrationError } from './db';
 
 const DEFAULT_AI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
 const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite';
@@ -669,7 +667,11 @@ export async function getIntegrationStatus(): Promise<Record<string, unknown>> {
   } catch {
     storageMessage = 'Supabase Storage se rabta nahi ho raha.';
   }
-  const woo = await getWooStatus();
+  const [woo, postex, imageAi] = await Promise.all([
+    getWooStatus(),
+    getPostExStatus(),
+    getImageAiStatus(),
+  ]);
   const aiConfigured = isAiConfigured();
   return {
     ai: {
@@ -693,10 +695,10 @@ export async function getIntegrationStatus(): Promise<Record<string, unknown>> {
       mode: 'official-rest-api',
     },
     postex: {
-      configured: false,
-      connected: false,
-      mode: 'manual',
-      message: 'Official PostEx API access confirm nahi hui. Filhaal manual booking workflow use karein; koi auto booking nahi hoti.',
+      configured: postex.configured,
+      connected: postex.connected,
+      mode: 'official-rest-api',
+      message: postex.message,
     },
     publer: {
       configured: false,
@@ -717,10 +719,10 @@ export async function getIntegrationStatus(): Promise<Record<string, unknown>> {
       message: 'Meta Ads API connected nahi hai. Campaign spend aur orders manually record karein.',
     },
     imageAi: {
-      configured: false,
-      connected: false,
-      mode: 'manual',
-      message: 'AI image generation connected nahi hai. Original/edited photos upload karein aur approve karein.',
+      configured: imageAi.configured,
+      connected: imageAi.connected,
+      mode: 'official-images-api',
+      message: imageAi.message,
     },
   };
 }

@@ -14,6 +14,17 @@ export type WebSearchResult =
   | { ok: false; error: string };
 
 const MAX_RESULTS = 5;
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const SEARCH_CACHE_MAX_ENTRIES = 50;
+const TAVILY_TIMEOUT_MS = 8000;
+const FREE_SEARCH_TIMEOUT_MS = 7000;
+
+type SearchCacheEntry = {
+  expiresAt: number;
+  result: Extract<WebSearchResult, { ok: true }>;
+};
+
+const searchCache = new Map<string, SearchCacheEntry>();
 
 const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -78,7 +89,7 @@ async function searchWithTavily(apiKey: string, query: string): Promise<SearchIt
       max_results: MAX_RESULTS,
       include_answer: false,
     }),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(TAVILY_TIMEOUT_MS),
     cache: 'no-store',
   });
 
@@ -108,7 +119,7 @@ async function searchWithDuckDuckGo(query: string): Promise<SearchItem[]> {
       Accept: 'text/html,application/xhtml+xml',
       'Accept-Language': 'en-US,en;q=0.9',
     },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(FREE_SEARCH_TIMEOUT_MS),
     cache: 'no-store',
   });
 
@@ -169,7 +180,7 @@ async function searchWithMwmbl(query: string): Promise<SearchItem[]> {
       'User-Agent': BROWSER_USER_AGENT,
       Accept: 'application/json',
     },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(FREE_SEARCH_TIMEOUT_MS),
     cache: 'no-store',
   });
 
@@ -206,17 +217,46 @@ async function searchWithMwmbl(query: string): Promise<SearchItem[]> {
   return results;
 }
 
+async function searchFreeProviders(
+  query: string,
+): Promise<Extract<WebSearchResult, { ok: true }>> {
+  const providers: {
+    name: 'duckduckgo' | 'mwmbl';
+    run: () => Promise<SearchItem[]>;
+  }[] = [
+    { name: 'duckduckgo', run: () => searchWithDuckDuckGo(query) },
+    { name: 'mwmbl', run: () => searchWithMwmbl(query) },
+  ];
+
+  return Promise.any(
+    providers.map(async ({ name, run }) => {
+      const results = await run();
+      if (results.length === 0) throw new Error(`${name} returned no results`);
+      return { ok: true as const, provider: name, query, results };
+    }),
+  );
+}
+
 export async function webSearch(query: string): Promise<WebSearchResult> {
   const cleanQuery = cleanText(query, 300);
   if (!cleanQuery) {
     return { ok: false, error: 'Search ke liye sawal ya topic batayein.' };
   }
 
+  const cacheKey = cleanQuery.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached) {
+    if (cached.expiresAt > Date.now()) return cached.result;
+    searchCache.delete(cacheKey);
+  }
+
+  let result: WebSearchResult | null = null;
   const tavilyKey = (process.env.TAVILY_API_KEY ?? '').trim();
+
   if (tavilyKey) {
     try {
       const results = await searchWithTavily(tavilyKey, cleanQuery);
-      return { ok: true, provider: 'tavily', query: cleanQuery, results };
+      result = { ok: true, provider: 'tavily', query: cleanQuery, results };
     } catch (error) {
       console.error(
         'Tavily search failed, trying free keyless fallback:',
@@ -225,28 +265,35 @@ export async function webSearch(query: string): Promise<WebSearchResult> {
     }
   }
 
-  try {
-    const results = await searchWithDuckDuckGo(cleanQuery);
-    return { ok: true, provider: 'duckduckgo', query: cleanQuery, results };
-  } catch (error) {
-    console.error(
-      'DuckDuckGo search failed, trying Mwmbl fallback:',
-      error instanceof Error ? error.message : 'unknown error',
-    );
+  if (!result) {
+    try {
+      result = await searchFreeProviders(cleanQuery);
+    } catch (error) {
+      const failures =
+        error instanceof AggregateError && Array.isArray(error.errors)
+          ? error.errors
+          : [error];
+      for (const failure of failures) {
+        console.error(
+          'Free search provider failed:',
+          failure instanceof Error ? failure.message : 'unknown error',
+        );
+      }
+    }
   }
 
-  try {
-    const results = await searchWithMwmbl(cleanQuery);
-    return { ok: true, provider: 'mwmbl', query: cleanQuery, results };
-  } catch (error) {
-    console.error(
-      'Mwmbl search failed:',
-      error instanceof Error ? error.message : 'unknown error',
-    );
+  if (!result) {
     return {
       ok: false,
       error:
         'Web search abhi kaam nahi kar raha. Free TAVILY_API_KEY add karein ya thori der baad try karein.',
     };
   }
+
+  if (searchCache.size >= SEARCH_CACHE_MAX_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (typeof oldestKey === 'string') searchCache.delete(oldestKey);
+  }
+  searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, result });
+  return result;
 }

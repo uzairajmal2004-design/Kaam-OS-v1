@@ -42,6 +42,13 @@ export class RavaluxeValidationError extends Error {
   }
 }
 
+export class RavaluxeIntegrationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RavaluxeIntegrationError';
+  }
+}
+
 type SupabaseErrorLike = {
   code?: string;
   message?: string;
@@ -105,6 +112,14 @@ export function isWooConfigured(): boolean {
     (process.env.WOOCOMMERCE_CONSUMER_KEY ?? '').trim() &&
       (process.env.WOOCOMMERCE_CONSUMER_SECRET ?? '').trim(),
   );
+}
+
+export function isImageAiConfigured(): boolean {
+  return Boolean((process.env.OPENAI_API_KEY ?? '').trim());
+}
+
+export function isPostExConfigured(): boolean {
+  return Boolean((process.env.POSTEX_API_TOKEN ?? '').trim());
 }
 
 export async function logActivity(
@@ -262,6 +277,8 @@ export async function getRavaluxeBootstrap(): Promise<RavaluxeBootstrap & { stor
     integrations: {
       aiConfigured: isAiConfigured(),
       woocommerceConfigured: isWooConfigured(),
+      imageAiConfigured: isImageAiConfigured(),
+      postexConfigured: isPostExConfigured(),
     },
     generatedAt: new Date().toISOString(),
     storageError: media.storageError,

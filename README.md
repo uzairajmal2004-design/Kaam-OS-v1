@@ -14,18 +14,18 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Mobile app design** — bottom navigation, "More" bottom sheet, toast messages, smooth animations, desktop par beech mein mobile-width frame.
 - **Wahi Supabase table `tasks`** — columns `id, title, done, created_at`. Table ya data ko rename/delete nahi kiya jata; purana data waise hi dikhta hai.
 - **Memory & Reminders** — nayi Supabase tables `aashi_memories` aur `aashi_reminders` (alag migration; purane `tasks` ko chhua nahi jata). Aashi voice se baatein save/search/delete kar sakti hai aur future ke reminders bana/list/done/cancel kar sakti hai. Naya `/memories` page inhe manage karta hai.
-- **Ravaluxe Watch Business** — `/ravaluxe` par dashboard, orders, products/stock, sourcing, purchases, content drafts, ads, reports aur settings. Nayi `ravaluxe_*` tables alag migration se banti hain; purane tables ko chhua nahi jata. Tafseel neeche.
-- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. Naye APK **1.2** mein gallery/camera se photo-video upload aur backup/CSV downloads native support ke saath add hain. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
+- **Ravaluxe Watch Business** — `/ravaluxe` par dashboard, orders, products/stock, sourcing, purchases, content drafts, AI image generate/edit, PostEx booking/tracking, ads, reports aur settings. Nayi `ravaluxe_*` tables alag migration se banti hain; purane tables ko chhua nahi jata. Tafseel neeche.
+- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. Naye APK **1.3** mein Aashi ki listening/voice reply speed improve ki gayi hai (foran sunna shuru, streaming Urdu awaaz, shared TTS connection, tez endpointing); gallery/camera se photo-video upload aur backup/CSV downloads native support ke saath pehle se hain. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
 - **Secret keys sirf server par** — Supabase secret key, password aur AI/Ravaluxe keys sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
 
 ## Aashi voice assistant kya kar sakti hai
 
 - **Har section se hands-free** — login ke baad `/aashi` par orb/mic button ek baar dabayen (browser mic permission ke liye). Iske baad kisi bhi page par **“Aashi”** bolne se full-screen voice overlay khul jata hai. Pehli baar Chrome me permission allow karein; voice wake word sirf tab foreground mein aur active tab par chalta hai.
-- **Continuous conversation** — overlay khulne ke baad aap bolte rahein, Aashi sun kar jawab deti rehti hai. **“Aashi so jao”** bolne par conversation band ho kar standby par wapas aa jati hai; overlay ke **So jao** button se bhi rok sakte hain. Standby par wapas **“Aashi”** bolne se phir shuru.
-- **Native Urdu voice** — jawab server ke `/api/tts` par Microsoft Edge neural Urdu voice (`ur-PK-UzmaNeural`) se bante hain aur MP3 play hota hai (koi API key nahi, internet zaroori). Overlay par **Awaaz ON/OFF** se silent kar sakte hain; `AASHI_TTS_VOICE` se doosri valid Urdu voice chunein.
+- **Continuous conversation** — overlay khulne ke baad aap bolte rahein, Aashi sun kar jawab deti rehti hai. Wake word ke baad ab koi spoken “ji farmaiye” acknowledgement nahi aata — Aashi foran sunna shuru karti hai. **“Aashi so jao”** bolne par conversation band ho kar standby par wapas aa jati hai; overlay ke **So jao** button se bhi rok sakte hain. Standby par wapas **“Aashi”** bolne se phir shuru.
+- **Native Urdu voice** — jawab server ke `/api/tts` par Microsoft Edge neural Urdu voice (`ur-PK-UzmaNeural`) se bante hain aur MP3 streaming ke saath foran play hona shuru hota hai (koi API key nahi, internet zaroori). TTS WebSocket connection reuse hota hai aur wake/command par background warm-up bhi hota hai, is liye pehla audio jaldi shuru hota hai. Lambe jawab chhote hisson mein stream hote hain aur client unhein jaldi play karta hai. Overlay par **Awaaz ON/OFF** se silent kar sakte hain; `AASHI_TTS_VOICE` se doosri valid Urdu voice chunein.
 - **Screen par transcript nahi** — conversation background mein `localStorage` (`aashi-chat-v1`, aakhri 30 messages) mein save rehti hai lekin overlay/page par chat bubbles nahi dikhte. Voice aur auto-standby preference `aashi-voice-prefs-v1` mein rehti hai, aur mic permission granted ho to reload ke baad Aashi khud standby par aa jati hai.
 - **Mausam** — Open-Meteo (free, **koi API key nahi**). Default city `Lahore` hai; badalna ho to `AASHI_DEFAULT_CITY` set karein. "Karachi ka mausam" jaisi baat bhi samajhti hai.
-- **Web search** — Tavily free key ho to Tavily use hota hai (1,000 credits/month, sab se reliable). Key na ho to free keyless fallback: pehle DuckDuckGo HTML, phir Mwmbl (open-source search index). Ye dono unofficial hain aur kabhi limited/block ho sakte hain, is liye Tavily key lagana behtar hai. General knowledge ke sawal bina search ke bhi jawab deti hai.
+- **Web search** — Tavily free key ho to Tavily use hota hai (1,000 credits/month, sab se reliable). Key na ho (ya Tavily fail ho) to DuckDuckGo HTML aur Mwmbl (open-source search index) **parallel** try hote hain aur jo pehle jawab de wo use hota hai; successful results 5 minute cache hote hain. Ye dono unofficial hain aur kabhi limited/block ho sakte hain, is liye Tavily key lagana behtar hai. General knowledge ke sawal bina search ke bhi jawab deti hai.
 - **Tasks** — `list_tasks`, `add_task`, `update_task`, `set_task_done`, `delete_task`. Delete se pehle Aashi confirmation poochti hai; "haan" bolne par hi delete hota hai.
 - **Ravaluxe.com stats** — "aaj kitne visitors / orders aaye?" ka jawab:
   - **Orders** — WooCommerce REST API se (read-only consumer key/secret chahiye).
@@ -53,10 +53,11 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Products aur stock** — watch cost, suggested price (default 40% markup, sirf guidance), stock-first vs order-first, available/damaged/with supplier breakdown, stock add/adjust aur damage/return actions. Suggested price net profit nahi hai; actual profit order ki asli costs se nikalta hai.
 - **Sourcing aur purchases** — supplier directory, sourcing inbox, purchase trips + items, aur order-first products sirf supplier confirmation/purchase ke baad stock mein aate hain.
 - **Content aur WooCommerce** — AI se listing/content drafts sirf **confirmed facts** se bante hain; missing facts “Confirm karna hai” flag hote hain. Draft approve karke channel listing banai jati hai. WooCommerce official API se product **draft** banana/update karna aur alag explicit button se **publish** karna available hai, lekin har action confirmation ke baad hota hai; koi auto-publish/auto-message/auto-price-change nahi. SKU pehle se maujood ho to duplicate banane ke bajaye confirmation ke baad usi product ko update karta hai; live product update ke liye alag confirmation chahiye.
+- **PostEx official API** — `POSTEX_API_TOKEN` set ho to Settings mein PostEx connection status aur pickup addresses load hote hain. Orders tab ke order details mein “PostEx se book karein” modal pickup address, customer phone (03xxxxxxxxx), city (PostEx operational cities se match), address aur COD verify karta hai; booking sirf required confirmation checkbox ke baad hoti hai aur duplicate tracking number wale order block hote hain. Booking ke baad courier `PostEx`, tracking number aur booking date order mein save hote hain; order status khud nahi badalta. Booked shipment ke liye “PostEx tracking check karein” read-only status/history dikhata hai — stock/payment/order status change nahi hote. Token na ho to manual PostEx portal workflow rehta hai.
 - **Ads aur reports** — campaign records + ad spend/petrol allocations orders ke saath link hote hain; reports date range (today/7d/30d/month/last month/all) ke saath delivered sales, final profit (sirf complete delivered orders), incomplete delivered orders, pipeline estimate, status counts, channel/product/campaign breakdown aur CSV export deti hain.
-- **Media** — photos/videos private Supabase bucket `ravaluxe-media` mein save hote hain; signed URLs 6 ghante ke liye bante hain. Max 100 MB per file (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM).
+- **Media aur AI image** — photos/videos private Supabase bucket `ravaluxe-media` mein save hote hain; signed URLs 6 ghante ke liye bante hain. Max 100 MB per file (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM). `OPENAI_API_KEY` set ho to product media section mein AI image generate ya uploaded JPG/PNG/WEBP photo edit kiya ja sakta hai (size/quality/usage ke saath). AI photo hamesha **Not approved** `edited` media hoti hai; approve karne tak public listing/WooCommerce mein use nahi hoti. Har AI image ka prompt/model notes mein save hota hai.
 - **Backup / restore** — Settings se JSON backup download, CSV exports (sales/purchases/ads). Restore sirf `ravaluxe` format ki JSON, 25 MB tak, aur typed `RESTORE` confirmation ke baad chalta hai. CSV import abhi nahi hai.
-- **Manual / Not connected** — PostEx, Publer, social/Daraz/OLX, Meta Ads aur AI image generation ki official API connected nahi hai; UI inke liye manual workflow aur “Not connected” status dikhata hai. Customer ko khud message nahi jata, live prices/listings/ads khud change nahi hote.
+- **Manual / Not connected** — PostEx aur AI image generation official APIs tab active hote hain jab server env keys set hon; warna UI manual workflow aur “Not connected” status dikhata hai. Publer, social/Daraz/OLX aur Meta Ads manual hain. Customer ko khud message nahi jata, live prices/listings/ads khud change nahi hote.
 - **WooCommerce permissions** — pehle jaise read-only keys stats ke liye kaafi hain. `/ravaluxe` se official Woo draft/publish use karna ho to REST API key ki permission **Read/Write** honi chahiye (warna 401/403 aayega). Write access live site ke products update/publish kar sakti hai, is liye ye optional hai — na chahiye to manual workflow use karein aur keys Read par rakhein.
 
 ## Android APK (poora Kaam OS)
@@ -65,8 +66,8 @@ APK repo mein `public/aashi-reminders.apk` par mojood hai aur deploy ke baad `ht
 
 - **Poora app + future updates** — APK ke andar full-screen WebView `https://kaam-os-v1.vercel.app` kholta hai, is liye website ke sab features (Aashi, tasks, projects, Burraq, Ravaluxe, Custom Products, Memory & Reminders, Settings) APK mein hain. Website par naya deploy hone par APK khud naya version dikhata hai; APK dobara build sirf native changes ke liye zaroori hai.
 - **Native reminders** — background foreground service, JobScheduler, exact alarms, boot receiver, notification Done action aur Urdu TTS native Android mein hain; website ka web reminder banner APK ke andar duplicate nahi hota.
-- **Voice** — APK ke andar Aashi ka mic native Android `SpeechRecognizer` se chalta hai (WebView ka Web Speech API use nahi hota); pehli baar mic permission allow karein.
-- **Gallery, camera aur downloads (APK 1.2)** — Ravaluxe media upload par tap karne se “Gallery / files se chunein”, “Camera se photo khinchein” aur “Camera se video banayein” options milte hain; JSON backup restore ke liye system file picker khulta hai. Camera se li gayi photo/video phone gallery mein bhi save hoti hai. Backup JSON aur CSV export download ho kar phone ke **Downloads** folder mein save hote hain (Android 8/9 par storage permission maangi jayegi; deny karne par app ke Download folder mein save hoga).
+- **Voice** — APK ke andar Aashi ka mic native Android `SpeechRecognizer` se chalta hai (WebView ka Web Speech API use nahi hota); pehli baar mic permission allow karein. APK 1.3 mein silence/end-of-speech hints set hain taake baat khatam hone par result jaldi mile, aur wake ke baad spoken ACK ke baghair foran agli sunwai shuru hoti hai.
+- **Gallery, camera aur downloads (APK 1.2+)** — Ravaluxe media upload par tap karne se “Gallery / files se chunein”, “Camera se photo khinchein” aur “Camera se video banayein” options milte hain; JSON backup restore ke liye system file picker khulta hai. Camera se li gayi photo/video phone gallery mein bhi save hoti hai. Backup JSON aur CSV export download ho kar phone ke **Downloads** folder mein save hote hain (Android 8/9 par storage permission maangi jayegi; deny karne par app ke Download folder mein save hoga).
 
 1. Phone par **Settings > Security > Unknown sources / Install unknown apps** allow karein (browser/file manager jo APK khole).
 2. APK install/update karein — **Kaam OS** (Android 8.0 ya naya; package `com.uzair.aashi.reminders`). Purani **Aashi Reminders** APK ke upar seedha install ho jata hai; same package aur debug signature hai.
@@ -116,6 +117,12 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk ..\public\aashi-reminders.ap
 | `WOOCOMMERCE_URL` | Default `https://ravaluxe.com` | Nahi |
 | `WOOCOMMERCE_CONSUMER_KEY` | WordPress admin > WooCommerce > Settings > Advanced > REST API (stats ke liye Read; official draft/publish ke liye Read/Write) | Ravaluxe orders/Woo integration ke liye |
 | `WOOCOMMERCE_CONSUMER_SECRET` | Upar wali key ke saath | Ravaluxe orders/Woo integration ke liye |
+| `POSTEX_API_TOKEN` | PostEx merchant API access token (server-only) | PostEx official booking/tracking ke liye |
+| `POSTEX_BASE_URL` | Default `https://api.postex.pk` | Nahi |
+| `POSTEX_PICKUP_ADDRESS_CODE` | Default pickup address code; na ho to booking modal account se list karta hai | Nahi |
+| `OPENAI_API_KEY` | OpenAI API key (server-only) | AI image generate/edit ke liye |
+| `OPENAI_IMAGE_MODEL` | Default `gpt-image-2.6-flare` | Nahi |
+| `OPENAI_BASE_URL` | Default `https://api.openai.com/v1` | Nahi |
 | `GA4_PROPERTY_ID` | GA4 Admin > Property settings (numbers wali ID) | Visitors ke liye |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Google Cloud service account JSON ka `client_email` | Visitors ke liye |
 | `GOOGLE_PRIVATE_KEY` | Usi JSON ka `private_key` | Visitors ke liye |
@@ -174,7 +181,32 @@ Open-Meteo free hai. Sirf chahain to `AASHI_DEFAULT_CITY=Karachi` (ya apna sheha
 
 > WordPress admin access kisi aur ke paas ho to unse keys mangwa lein. Keys chat mein paste na karein. Read/Write key tabhi banayen jab aap `/ravaluxe` se draft/publish khud control karna chahte hon.
 
-### 5. Ravaluxe visitors — GA4 + service account
+### 5. PostEx aur OpenAI image keys (optional, server-only)
+
+**PostEx official API:**
+1. PostEx merchant account se API token lein (support/merchant panel se).
+2. `.env.local` mein:
+   ```env
+   POSTEX_API_TOKEN=your-postex-api-token
+   # Optional:
+   # POSTEX_BASE_URL=https://api.postex.pk
+   # POSTEX_PICKUP_ADDRESS_CODE=your-pickup-address-code
+   ```
+3. `POSTEX_PICKUP_ADDRESS_CODE` na dein to booking modal PostEx account ke pickup addresses load karke chunne deta hai. PostEx account mein kam az kam ek pickup address aur operational delivery city honi chahiye.
+4. Booking real shipment banati hai aur sirf confirmation checkbox ke baad chalti hai; tracking check read-only hai. Token/keys kabhi browser ya chat mein share na karein.
+
+**OpenAI image generation/edit:**
+1. OpenAI platform se API key lein aur billing/credits check karein.
+2. `.env.local` mein:
+   ```env
+   OPENAI_API_KEY=sk-...
+   # Optional:
+   # OPENAI_IMAGE_MODEL=gpt-image-2.6-flare
+   # OPENAI_BASE_URL=https://api.openai.com/v1
+   ```
+3. Product media section mein AI image generate ya uploaded JPG/PNG/WEBP edit karein. Result **Not approved** rehta hai; approve karne ke baad hi listing mein use karein.
+
+### 6. Ravaluxe visitors — GA4 + service account
 
 `ravaluxe.com` par Google Analytics (gtag) laga hua hai, is liye GA4 se "aaj ke active users" mil sakte hain. Setup (free):
 1. **GA4 property ID**: analytics.google.com > **Admin > Property settings** — numeric Property ID copy karein (misaal `123456789`), ye `G-XXXX` measurement ID nahi hai.
@@ -239,7 +271,7 @@ App pehle se deploy hai. Nayi Aashi settings ke liye:
 3. Ye naye variables add karein (Production + Preview dono):
    - `AI_API_KEY` (Sensitive)
    - optional: `AI_BASE_URL`, `AI_MODEL`, `TAVILY_API_KEY` (Sensitive), `AASHI_DEFAULT_CITY`, `AASHI_TTS_VOICE`
-   - optional Ravaluxe: `WOOCOMMERCE_URL`, `WOOCOMMERCE_CONSUMER_KEY` (Sensitive), `WOOCOMMERCE_CONSUMER_SECRET` (Sensitive), `GA4_PROPERTY_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (Sensitive)
+   - optional Ravaluxe: `WOOCOMMERCE_URL`, `WOOCOMMERCE_CONSUMER_KEY` (Sensitive), `WOOCOMMERCE_CONSUMER_SECRET` (Sensitive), `POSTEX_API_TOKEN` (Sensitive), `POSTEX_BASE_URL`, `POSTEX_PICKUP_ADDRESS_CODE`, `OPENAI_API_KEY` (Sensitive), `OPENAI_IMAGE_MODEL`, `OPENAI_BASE_URL`, `GA4_PROPERTY_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (Sensitive)
 4. Values ke gird quotes na lagayen.
 5. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
 6. Deploy ke baad live site kholein, login karein, **Aashi** tab par mic permission dein, phir kisi bhi section mein **“Aashi”** bol kar poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao". Aakhir mein **“Aashi so jao”** bol kar conversation band karein.
@@ -283,8 +315,8 @@ Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL 
 - **“Memory & Reminders setup baqi hai”** — Supabase SQL Editor mein `supabase/migrations/20261227_aashi_memory_reminders.sql` chalayein; uske baad page refresh karein.
 - **Reminder banate waqt “waqt guzar chuka hai”** — PKT mein future ka time dein (misaal “aaj sham 6 baje” ya “kal subah 9 baje”).
 - **Android app mein reminder nahi aa raha** — Kaam OS mein **Memory & Reminders → Reminder settings kholein** se Reminders ON ho, Notifications + Alarm + Battery permissions allow hon, aur OEM Autostart allow ho. Reminder Settings mein “Abhi sync karein” dabayen; ongoing notification “Kaam OS reminders on hain” nazar aani chahiye. Phone par internet aur sahi PKT time zaroori hai.
-- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders/Kaam OS APK ke upar naya Kaam OS APK (version 1.2) seedha install ho jata hai (same package aur debug signature).
-- **APK mein photo/video upload ya download kaam nahi kar raha** — Naya APK 1.2 install karein aur app ko poori tarah band karke dobara kholein. Ravaluxe media upload par Gallery/Camera options aane chahiye; backup/CSV download par notification aati hai aur file phone ke Downloads folder mein hoti hai. Android 8/9 par storage permission allow karein.
+- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders/Kaam OS APK ke upar naya Kaam OS APK (version 1.3) seedha install ho jata hai (same package aur debug signature).
+- **APK mein photo/video upload ya download kaam nahi kar raha** — Naya APK 1.3 install karein aur app ko poori tarah band karke dobara kholein. Ravaluxe media upload par Gallery/Camera options aane chahiye; backup/CSV download par notification aati hai aur file phone ke Downloads folder mein hoti hai. Android 8/9 par storage permission allow karein.
 - **Android app “Session khatam” ya login fail** — App ke andar Kaam OS ke login page par wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein. Native reminders bhi naye login ke baad khud resume ho jate hain.
 - **Android app mein Aashi mic kaam nahi kar raha** — Pehli baar Aashi on karte waqt Microphone permission allow karein; agar pehle deny kiya tha to phone Settings → Apps → Kaam OS → Permissions se Microphone allow karein. Voice recognition ke liye device par Google speech service aur internet zaroori hai.
 - **APK mein naya website feature nahi aa raha** — App poori tarah band karke dobara kholein (ya phone restart karein); WebView live site load karta hai, is liye internet chahiye. Native APK changes ke liye naya APK build/install zaroori hai.
@@ -368,5 +400,5 @@ android/
     ReminderService.java, AlarmScheduler.java, SyncManager.java, Prefs.java, ...  Native reminders
 public/
   icon.svg                  App icon / favicon (Aashi)
-  aashi-reminders.apk       Downloadable full Kaam OS Android APK 1.2 (WebView + native reminders + gallery/camera picker + downloads)
+  aashi-reminders.apk       Downloadable full Kaam OS Android APK 1.3 (WebView + native reminders + gallery/camera picker + downloads + faster voice)
 ```
