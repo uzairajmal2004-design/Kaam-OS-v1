@@ -270,10 +270,24 @@ async function getFalImageStatus(config: FalConfig): Promise<{
       };
     }
     if (response.status === 403) {
+      let keyAccepted = false;
+      try {
+        const modelsResponse = await fetch('https://api.fal.ai/v1/models?limit=1', {
+          method: 'GET',
+          headers: { Authorization: `Key ${config.apiKey}`, Accept: 'application/json' },
+          signal: AbortSignal.timeout(6000),
+          cache: 'no-store',
+        });
+        keyAccepted = modelsResponse.ok;
+      } catch {
+        keyAccepted = false;
+      }
       return {
         configured: true,
-        connected: false,
-        message: `Fal.ai key configured hai, lekin is key mein billing/status read permission nahi (ya account balance locked hai), is liye connection/credits confirm nahi ho sake. Fal dashboard par balance check karein; image generate karte waqt asli error dikhega. Generate: ${describeFalModels(config)}; Edit: ${config.editModel}.`,
+        connected: keyAccepted,
+        message: keyAccepted
+          ? `Fal.ai key valid hai, lekin is key mein billing read permission nahi, is liye balance yahan nahi dikhega. Fal dashboard par credits check karein; balance khatam ho to generation par error aayega. Generate: ${describeFalModels(config)}; Edit: ${config.editModel}.`
+          : 'Fal.ai key configured hai, lekin status/permission check fail hua. FAL_KEY permissions aur Fal dashboard credits check karein.',
       };
     }
     if (!response.ok) {
