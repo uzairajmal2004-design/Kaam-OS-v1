@@ -272,8 +272,8 @@ async function getFalImageStatus(config: FalConfig): Promise<{
     if (response.status === 403) {
       return {
         configured: true,
-        connected: true,
-        message: `Fal.ai key configured hai, lekin is key mein billing/status read permission nahi. Balance yahan nahi dikhega. Generate: ${describeFalModels(config)}; Edit: ${config.editModel}. Generated/edited photo Not approved media mein save hogi; approve aap karenge.`,
+        connected: false,
+        message: `Fal.ai key configured hai, lekin is key mein billing/status read permission nahi (ya account balance locked hai), is liye connection/credits confirm nahi ho sake. Fal dashboard par balance check karein; image generate karte waqt asli error dikhega. Generate: ${describeFalModels(config)}; Edit: ${config.editModel}.`,
       };
     }
     if (!response.ok) {
@@ -478,6 +478,11 @@ async function requestFalImage(config: FalConfig, args: ImageRequestArgs): Promi
       );
     }
     if (response.status === 403) {
+      if (/exhausted|balance|credit|locked|top.?up/i.test(upstream)) {
+        throw new RavaluxeIntegrationError(
+          'Fal.ai account ka balance khatam hai ya account locked hai. Fal dashboard par credits top-up karein, phir dobara try karein.',
+        );
+      }
       throw new RavaluxeIntegrationError(
         'Fal.ai key ko is model ki permission nahi hai ya account access block hai. FAL_KEY permissions check karein.',
       );
