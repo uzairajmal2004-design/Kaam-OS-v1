@@ -115,7 +115,12 @@ export function isWooConfigured(): boolean {
 }
 
 export function isImageAiConfigured(): boolean {
-  return Boolean((process.env.OPENAI_API_KEY ?? '').trim());
+  const provider = (process.env.IMAGE_AI_PROVIDER ?? '').trim().toLowerCase();
+  const fal = Boolean((process.env.FAL_KEY ?? '').trim());
+  const openAi = Boolean((process.env.OPENAI_API_KEY ?? '').trim());
+  if (provider === 'openai') return openAi;
+  if (provider === 'fal') return fal;
+  return fal || openAi;
 }
 
 export function isPostExConfigured(): boolean {

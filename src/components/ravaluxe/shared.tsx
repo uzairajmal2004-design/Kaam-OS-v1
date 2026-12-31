@@ -471,7 +471,7 @@ export function MediaManager({
     if (!productId) return;
     setAiError(null);
     if (!aiConfigured) {
-      setAiError('AI image generation connected nahi hai. Server par OPENAI_API_KEY add karein ya photo manually upload karein.');
+      setAiError('AI image generation connected nahi hai. Server par FAL_KEY (ya OPENAI_API_KEY) add karein ya photo manually upload karein.');
       return;
     }
     const prompt = aiPrompt.trim();
@@ -570,11 +570,11 @@ export function MediaManager({
 
       {productId ? (
         <details className="rl-details rl-ai-image-box">
-          <summary>AI image generation / edit (OpenAI)</summary>
+          <summary>AI image generation / edit (Fal.ai / OpenAI)</summary>
           <div className="rl-ai-image-body">
             {!aiConfigured ? (
               <InfoNote tone="slate">
-                AI image generation connected nahi hai. Server par <code>OPENAI_API_KEY</code> set karne ke baad ye tools active honge; tab tak original/edited photo manually upload karein.
+                AI image generation connected nahi hai. Server par <code>FAL_KEY</code> (ya <code>OPENAI_API_KEY</code>) set karne ke baad ye tools active honge; tab tak original/edited photo manually upload karein.
               </InfoNote>
             ) : null}
             {aiError ? (
@@ -650,7 +650,7 @@ export function MediaManager({
             </div>
             <div className="rl-form-actions">
               <span className="rl-muted rl-small">
-                AI image Not approved media mein save hogi. Public listing mein tab hi jayegi jab aap approve karenge. Image banane mein 10–30 seconds lag sakte hain.
+                AI image Not approved media mein save hogi. Public listing mein tab hi jayegi jab aap approve karenge. Fal.ai par High quality behtar model use karti hai aur har request credits consume karti hai. Image banane mein 10–30 seconds lag sakte hain.
               </span>
               <button
                 type="button"

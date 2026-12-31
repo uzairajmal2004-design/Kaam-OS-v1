@@ -55,7 +55,7 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Content aur WooCommerce** — AI se listing/content drafts sirf **confirmed facts** se bante hain; missing facts “Confirm karna hai” flag hote hain. Draft approve karke channel listing banai jati hai. WooCommerce official API se product **draft** banana/update karna aur alag explicit button se **publish** karna available hai, lekin har action confirmation ke baad hota hai; koi auto-publish/auto-message/auto-price-change nahi. SKU pehle se maujood ho to duplicate banane ke bajaye confirmation ke baad usi product ko update karta hai; live product update ke liye alag confirmation chahiye.
 - **PostEx official API** — `POSTEX_API_TOKEN` set ho to Settings mein PostEx connection status aur pickup addresses load hote hain. Orders tab ke order details mein “PostEx se book karein” modal pickup address, customer phone (03xxxxxxxxx), city (PostEx operational cities se match), address aur COD verify karta hai; booking sirf required confirmation checkbox ke baad hoti hai aur duplicate tracking number wale order block hote hain. Booking ke baad courier `PostEx`, tracking number aur booking date order mein save hote hain; order status khud nahi badalta. Booked shipment ke liye “PostEx tracking check karein” read-only status/history dikhata hai — stock/payment/order status change nahi hote. Token na ho to manual PostEx portal workflow rehta hai.
 - **Ads aur reports** — campaign records + ad spend/petrol allocations orders ke saath link hote hain; reports date range (today/7d/30d/month/last month/all) ke saath delivered sales, final profit (sirf complete delivered orders), incomplete delivered orders, pipeline estimate, status counts, channel/product/campaign breakdown aur CSV export deti hain.
-- **Media aur AI image** — photos/videos private Supabase bucket `ravaluxe-media` mein save hote hain; signed URLs 6 ghante ke liye bante hain. Max 100 MB per file (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM). `OPENAI_API_KEY` set ho to product media section mein AI image generate ya uploaded JPG/PNG/WEBP photo edit kiya ja sakta hai (size/quality/usage ke saath). AI photo hamesha **Not approved** `edited` media hoti hai; approve karne tak public listing/WooCommerce mein use nahi hoti. Har AI image ka prompt/model notes mein save hota hai.
+- **Media aur AI image** — photos/videos private Supabase bucket `ravaluxe-media` mein save hote hain; signed URLs 6 ghante ke liye bante hain. Max 100 MB per file (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM). `FAL_KEY` (recommended) ya `OPENAI_API_KEY` set ho to product media section mein AI image generate ya uploaded JPG/PNG/WEBP photo edit kiya ja sakta hai (size/quality/usage ke saath). Fal default: auto/low/medium `fal-ai/flux/schnell`, high `fal-ai/flux/dev`, edit `fal-ai/flux-pro/kontext`. AI photo hamesha **Not approved** `edited` media hoti hai; approve karne tak public listing/WooCommerce mein use nahi hoti. Har AI image ka prompt/provider/model notes mein save hota hai.
 - **Backup / restore** — Settings se JSON backup download, CSV exports (sales/purchases/ads). Restore sirf `ravaluxe` format ki JSON, 25 MB tak, aur typed `RESTORE` confirmation ke baad chalta hai. CSV import abhi nahi hai.
 - **Manual / Not connected** — PostEx aur AI image generation official APIs tab active hote hain jab server env keys set hon; warna UI manual workflow aur “Not connected” status dikhata hai. Publer, social/Daraz/OLX aur Meta Ads manual hain. Customer ko khud message nahi jata, live prices/listings/ads khud change nahi hote.
 - **WooCommerce permissions** — pehle jaise read-only keys stats ke liye kaafi hain. `/ravaluxe` se official Woo draft/publish use karna ho to REST API key ki permission **Read/Write** honi chahiye (warna 401/403 aayega). Write access live site ke products update/publish kar sakti hai, is liye ye optional hai — na chahiye to manual workflow use karein aur keys Read par rakhein.
@@ -120,7 +120,13 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk ..\public\aashi-reminders.ap
 | `POSTEX_API_TOKEN` | PostEx merchant API access token (server-only) | PostEx official booking/tracking ke liye |
 | `POSTEX_BASE_URL` | Default `https://api.postex.pk` | Nahi |
 | `POSTEX_PICKUP_ADDRESS_CODE` | Default pickup address code; na ho to booking modal account se list karta hai | Nahi |
-| `OPENAI_API_KEY` | OpenAI API key (server-only) | AI image generate/edit ke liye |
+| `FAL_KEY` | Fal.ai API key (server-only, recommended): https://fal.ai/dashboard/keys | AI image generate/edit ke liye |
+| `FAL_IMAGE_MODEL` | Optional override: sab generation ke liye ek model | Nahi |
+| `FAL_IMAGE_HIGH_MODEL` | Default `fal-ai/flux/dev` (high quality) | Nahi |
+| `FAL_IMAGE_EDIT_MODEL` | Default `fal-ai/flux-pro/kontext` | Nahi |
+| `FAL_BASE_URL` | Default `https://fal.run` | Nahi |
+| `IMAGE_AI_PROVIDER` | `fal` ya `openai`; dono keys hon to default Fal | Nahi |
+| `OPENAI_API_KEY` | Optional OpenAI fallback (server-only) | Nahi (agar Fal use ho raha ho) |
 | `OPENAI_IMAGE_MODEL` | Default `gpt-image-2.6-flare` | Nahi |
 | `OPENAI_BASE_URL` | Default `https://api.openai.com/v1` | Nahi |
 | `GA4_PROPERTY_ID` | GA4 Admin > Property settings (numbers wali ID) | Visitors ke liye |
@@ -181,7 +187,7 @@ Open-Meteo free hai. Sirf chahain to `AASHI_DEFAULT_CITY=Karachi` (ya apna sheha
 
 > WordPress admin access kisi aur ke paas ho to unse keys mangwa lein. Keys chat mein paste na karein. Read/Write key tabhi banayen jab aap `/ravaluxe` se draft/publish khud control karna chahte hon.
 
-### 5. PostEx aur OpenAI image keys (optional, server-only)
+### 5. PostEx aur AI image keys (optional, server-only)
 
 **PostEx official API:**
 1. PostEx merchant account se API token lein (support/merchant panel se).
@@ -195,16 +201,23 @@ Open-Meteo free hai. Sirf chahain to `AASHI_DEFAULT_CITY=Karachi` (ya apna sheha
 3. `POSTEX_PICKUP_ADDRESS_CODE` na dein to booking modal PostEx account ke pickup addresses load karke chunne deta hai. PostEx account mein kam az kam ek pickup address aur operational delivery city honi chahiye.
 4. Booking real shipment banati hai aur sirf confirmation checkbox ke baad chalti hai; tracking check read-only hai. Token/keys kabhi browser ya chat mein share na karein.
 
-**OpenAI image generation/edit:**
-1. OpenAI platform se API key lein aur billing/credits check karein.
+**AI image generation/edit (Fal.ai recommended):**
+1. https://fal.ai/dashboard/keys par login karke API key banayein aur dashboard se credits/billing check karein. Key server-only rakhein.
 2. `.env.local` mein:
    ```env
-   OPENAI_API_KEY=sk-...
+   FAL_KEY=...
    # Optional:
-   # OPENAI_IMAGE_MODEL=gpt-image-2.6-flare
-   # OPENAI_BASE_URL=https://api.openai.com/v1
+   # FAL_IMAGE_MODEL=fal-ai/flux/schnell
+   # FAL_IMAGE_HIGH_MODEL=fal-ai/flux/dev
+   # FAL_IMAGE_EDIT_MODEL=fal-ai/flux-pro/kontext
+   # FAL_BASE_URL=https://fal.run
+   # IMAGE_AI_PROVIDER=fal
    ```
-3. Product media section mein AI image generate ya uploaded JPG/PNG/WEBP edit karein. Result **Not approved** rehta hai; approve karne ke baad hi listing mein use karein.
+3. Defaults: auto/low/medium generation `fal-ai/flux/schnell` (approx $0.003/MP), high generation `fal-ai/flux/dev` (approx $0.025/MP), aur edit `fal-ai/flux-pro/kontext` (approx $0.04/image). Fal pricing badal sakti hai; dashboard check karein. `FAL_IMAGE_MODEL` set ho to wo sab generation ke liye use hota hai.
+4. Product media section mein AI image generate ya uploaded JPG/PNG/WEBP edit karein. Result **Not approved** rehta hai; approve karne ke baad hi listing mein use karein. Edit ke liye source photo ka 15-minute signed URL Fal ko diya jata hai.
+
+**OpenAI fallback (optional):**
+Agar Fal ki jagah OpenAI use karna ho to `OPENAI_API_KEY=sk-...` set karein (optional: `OPENAI_IMAGE_MODEL`, `OPENAI_BASE_URL`). Dono keys set hon to default Fal hai; `IMAGE_AI_PROVIDER=openai` se OpenAI force karein.
 
 ### 6. Ravaluxe visitors — GA4 + service account
 
@@ -271,7 +284,7 @@ App pehle se deploy hai. Nayi Aashi settings ke liye:
 3. Ye naye variables add karein (Production + Preview dono):
    - `AI_API_KEY` (Sensitive)
    - optional: `AI_BASE_URL`, `AI_MODEL`, `TAVILY_API_KEY` (Sensitive), `AASHI_DEFAULT_CITY`, `AASHI_TTS_VOICE`
-   - optional Ravaluxe: `WOOCOMMERCE_URL`, `WOOCOMMERCE_CONSUMER_KEY` (Sensitive), `WOOCOMMERCE_CONSUMER_SECRET` (Sensitive), `POSTEX_API_TOKEN` (Sensitive), `POSTEX_BASE_URL`, `POSTEX_PICKUP_ADDRESS_CODE`, `OPENAI_API_KEY` (Sensitive), `OPENAI_IMAGE_MODEL`, `OPENAI_BASE_URL`, `GA4_PROPERTY_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (Sensitive)
+   - optional Ravaluxe: `WOOCOMMERCE_URL`, `WOOCOMMERCE_CONSUMER_KEY` (Sensitive), `WOOCOMMERCE_CONSUMER_SECRET` (Sensitive), `POSTEX_API_TOKEN` (Sensitive), `POSTEX_BASE_URL`, `POSTEX_PICKUP_ADDRESS_CODE`, `FAL_KEY` (Sensitive), `FAL_IMAGE_MODEL`, `FAL_IMAGE_HIGH_MODEL`, `FAL_IMAGE_EDIT_MODEL`, `FAL_BASE_URL`, `IMAGE_AI_PROVIDER`, `OPENAI_API_KEY` (Sensitive, optional), `OPENAI_IMAGE_MODEL`, `OPENAI_BASE_URL`, `GA4_PROPERTY_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (Sensitive)
 4. Values ke gird quotes na lagayen.
 5. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
 6. Deploy ke baad live site kholein, login karein, **Aashi** tab par mic permission dein, phir kisi bhi section mein **“Aashi”** bol kar poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao". Aakhir mein **“Aashi so jao”** bol kar conversation band karein.

@@ -108,7 +108,7 @@ const INTEGRATION_META: { key: IntegrationKey; label: string; note: string }[] =
   { key: 'publer', label: 'Publer', note: 'Social scheduling manual' },
   { key: 'social', label: 'Social / marketplaces', note: 'Instagram, Facebook, TikTok, Daraz, OLX' },
   { key: 'ads', label: 'Meta Ads / Google Ads', note: 'Spend aur campaigns manual' },
-  { key: 'imageAi', label: 'AI image generation', note: 'OpenAI image generate/edit — approve aap karte hain' },
+  { key: 'imageAi', label: 'AI image generation', note: 'Fal.ai / OpenAI image generate/edit — approve aap karte hain' },
 ];
 
 const EXPORT_LINKS = [
@@ -629,7 +629,7 @@ function IntegrationsSection({ data }: { data: ReturnType<typeof useRavaluxe>['d
                         : item.key === 'postex' && data.integrations.postexConfigured
                           ? 'PostEx token configured hai; status check karein.'
                           : item.key === 'imageAi' && data.integrations.imageAiConfigured
-                            ? 'OpenAI image key configured hai; status check karein.'
+                            ? 'AI image key configured hai; status check karein.'
                             : 'Status abhi nahi mila.')}
               </p>
               {item.key === 'woocommerce' && webhookSite ? (
@@ -647,7 +647,8 @@ function IntegrationsSection({ data }: { data: ReturnType<typeof useRavaluxe>['d
           <li><code>AI_API_KEY</code> (ya <code>GEMINI_API_KEY</code> / <code>GOOGLE_AI_STUDIO_API_KEY</code> / <code>GROQ_API_KEY</code>) — AI content draft ke liye.</li>
           <li><code>WOOCOMMERCE_URL</code>, <code>WOOCOMMERCE_CONSUMER_KEY</code>, <code>WOOCOMMERCE_CONSUMER_SECRET</code> — official WooCommerce REST API (read/write permissions chahiye).</li>
           <li><code>POSTEX_API_TOKEN</code> — official PostEx API. Optional: <code>POSTEX_BASE_URL</code> (default <code>https://api.postex.pk</code>) aur <code>POSTEX_PICKUP_ADDRESS_CODE</code> (default pickup; warna booking modal mein account se chuna jata hai).</li>
-          <li><code>OPENAI_API_KEY</code> — OpenAI image generation/edit ke liye. Optional: <code>OPENAI_IMAGE_MODEL</code>, <code>OPENAI_BASE_URL</code>.</li>
+          <li><code>FAL_KEY</code> — Fal.ai image generation/edit ke liye (recommended). Optional: <code>FAL_IMAGE_MODEL</code> (sab generation ke liye override), <code>FAL_IMAGE_HIGH_MODEL</code> (default <code>fal-ai/flux/dev</code>), <code>FAL_IMAGE_EDIT_MODEL</code> (default <code>fal-ai/flux-pro/kontext</code>), <code>FAL_BASE_URL</code>.</li>
+          <li><code>OPENAI_API_KEY</code> — optional OpenAI fallback. Optional: <code>OPENAI_IMAGE_MODEL</code>, <code>OPENAI_BASE_URL</code>. Dono keys set hon to Fal default hai; <code>IMAGE_AI_PROVIDER=openai</code> ya <code>fal</code> se force karein.</li>
           <li>Keys add karne ke baad Vercel par redeploy ya local server restart zaroori hai. Keys kabhi browser mein expose nahi hoti.</li>
         </ul>
         <p className="rl-muted rl-small">
