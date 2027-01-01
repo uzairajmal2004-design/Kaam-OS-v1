@@ -34,4 +34,23 @@ public class AndroidAppBridge {
     public boolean isRemindersEnabled() {
         return activity.isRemindersEnabled();
     }
+
+    @JavascriptInterface
+    public boolean isBackgroundListeningSupported() {
+        return WakeWordService.isSupported(activity);
+    }
+
+    @JavascriptInterface
+    public String getBackgroundListeningState() {
+        return WakeWordService.getStateJson(activity);
+    }
+
+    @JavascriptInterface
+    public void setBackgroundListeningEnabled(boolean enabled) {
+        activity.runOnUiThread(() -> {
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                activity.setBackgroundListeningEnabled(enabled);
+            }
+        });
+    }
 }

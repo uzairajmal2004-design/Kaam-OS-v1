@@ -653,3 +653,164 @@ export async function trackPostExOrder(payload: Record<string, unknown>): Promis
     tracking,
   };
 }
+
+export type PostExShipmentInput = {
+  customerName: string;
+  customerPhone: string;
+  cityName: string;
+  deliveryAddress: string;
+  codAmount: number;
+  pieces: number;
+  orderDetail: string;
+  orderRefNumber: string;
+  pickupAddressCode?: string;
+};
+
+export type PostExShipmentResult = {
+  message: string;
+  data: {
+    trackingNumber: string;
+    orderStatus: string;
+    orderDate: string;
+    pickupAddressCode: string;
+    cityName: string;
+    orderRefNumber: string;
+  };
+};
+
+async function resolvePickupForConfig(
+  config: PostExConfig,
+  requestedCode: string | undefined,
+): Promise<PostExPickupOption> {
+  const pickups = await listPickupOptions(config);
+  if (pickups.length === 0) {
+    throw new RavaluxeIntegrationError('PostEx account mein pickup address add karein, phir booking possible hogi.');
+  }
+  const envCode = (process.env.POSTEX_PICKUP_ADDRESS_CODE ?? '').trim();
+  const wanted = (requestedCode ?? '').trim() || envCode;
+  if (wanted) {
+    const match = pickups.find((option) => option.addressCode === wanted);
+    if (!match) {
+      throw new RavaluxeIntegrationError(
+        'Chuna hua pickup address PostEx account mein nahi mila. Pickup address check karein ya PostEx portal par add karein.',
+      );
+    }
+    return match;
+  }
+  if (pickups.length === 1) return pickups[0];
+  const options = pickups.map((pickup) => `${pickup.addressCode} (${pickup.cityName || 'pickup'})`).join(', ');
+  throw new RavaluxeIntegrationError(
+    `PostEx account mein multiple pickup addresses hain (${options}). Pickup address code batayein ya server par POSTEX_PICKUP_ADDRESS_CODE set karein.`,
+  );
+}
+
+export async function createPostExShipment(input: PostExShipmentInput): Promise<PostExShipmentResult> {
+  const config = resolvePostExConfig();
+  if (!config) {
+    throw new RavaluxeIntegrationError(
+      'PostEx connected nahi hai. Server par POSTEX_API_TOKEN set karein ya manual PostEx portal use karein.',
+    );
+  }
+
+  const customerName = input.customerName.trim();
+  if (!customerName) throw new RavaluxeIntegrationError('Customer ka naam missing hai.');
+  const customerPhone = normalizePhone(input.customerPhone);
+  if (!/^03\d{9}$/.test(customerPhone)) {
+    throw new RavaluxeIntegrationError('PostEx ke liye customer phone 03xxxxxxxxx format mein hona chahiye.');
+  }
+  const cityName = input.cityName.trim();
+  if (!cityName) throw new RavaluxeIntegrationError('Customer ki city missing hai.');
+  const deliveryAddress = input.deliveryAddress.trim();
+  if (!deliveryAddress) throw new RavaluxeIntegrationError('Customer ka delivery address missing hai.');
+  const codRaw = Number(input.codAmount);
+  if (!Number.isFinite(codRaw) || codRaw < 0) throw new RavaluxeIntegrationError('COD amount sahi nahi hai.');
+  const codAmount = Math.round(codRaw * 100) / 100;
+  const piecesRaw = Math.floor(Number(input.pieces ?? 1));
+  if (!Number.isFinite(piecesRaw) || piecesRaw <= 0) {
+    throw new RavaluxeIntegrationError('Pieces ki tadaad 1 ya us se zyada honi chahiye.');
+  }
+  if (piecesRaw > 10000) throw new RavaluxeIntegrationError('Pieces ki tadaad bohat zyada hai.');
+  const orderDetail = (input.orderDetail || 'Order').trim().slice(0, 1000);
+  const orderRefNumber = input.orderRefNumber.trim() || `AASHI-${Date.now()}`;
+  if (orderRefNumber.length > 100) throw new RavaluxeIntegrationError('Order reference bohat lamba hai.');
+
+  const [pickup, deliveryCities] = await Promise.all([
+    resolvePickupForConfig(config, input.pickupAddressCode),
+    listDeliveryCities(config),
+  ]);
+  if (deliveryCities.length === 0) {
+    throw new RavaluxeIntegrationError('PostEx ki operational delivery cities list nahi mili. Thori der baad try karein.');
+  }
+  const canonicalCity = deliveryCities.find((city) => normalizeCity(city) === normalizeCity(cityName));
+  if (!canonicalCity) {
+    throw new RavaluxeIntegrationError(
+      `PostEx is city par delivery nahi karta ya city ka naam alag hai: "${cityName}". Sahi city ka naam batayein.`,
+    );
+  }
+
+  const response = await postexFetch(config, 'POST', '/v3/create-order', {
+    body: {
+      cityName: canonicalCity,
+      customerName,
+      customerPhone,
+      deliveryAddress,
+      invoiceDivision: 1,
+      invoicePayment: String(codAmount),
+      items: piecesRaw,
+      orderDetail,
+      orderRefNumber,
+      orderType: 'Normal',
+      transactionNotes: '',
+      pickupAddressCode: pickup.addressCode,
+    },
+  });
+
+  const dist = firstRecordFromEnvelope(response);
+  const trackingNumber = dist ? readString(dist, ['trackingNumber', 'trackingNo', 'tracking_number']) : '';
+  if (!trackingNumber) {
+    throw new RavaluxeIntegrationError(
+      'PostEx ne booking response mein tracking number nahi diya. Booking ho bhi sakti hai, is liye dobara book karne se pehle PostEx portal check karein.',
+    );
+  }
+  const orderStatus = (dist && readString(dist, ['orderStatus', 'status'])) || 'UnBooked';
+  const rawOrderDate = dist ? readString(dist, ['orderDate', 'bookingDate']) : '';
+  const orderDate = /^\d{4}-\d{2}-\d{2}/.test(rawOrderDate) ? rawOrderDate.slice(0, 10) : todayPkt();
+
+  return {
+    message: `PostEx booking ho gayi. Tracking number: ${trackingNumber}.`,
+    data: {
+      trackingNumber,
+      orderStatus,
+      orderDate,
+      pickupAddressCode: pickup.addressCode,
+      cityName: canonicalCity,
+      orderRefNumber,
+    },
+  };
+}
+
+export async function trackPostExByNumber(
+  trackingInput: string,
+): Promise<PostExTracking & { message: string }> {
+  const config = resolvePostExConfig();
+  if (!config) {
+    throw new RavaluxeIntegrationError(
+      'PostEx connected nahi hai. Server par POSTEX_API_TOKEN set karein ya manual PostEx portal use karein.',
+    );
+  }
+  const trackingNumber = trackingInput.trim();
+  if (!trackingNumber) throw new RavaluxeIntegrationError('Tracking number required hai.');
+  if (!/^[A-Za-z0-9-]{4,60}$/.test(trackingNumber)) {
+    throw new RavaluxeIntegrationError('Tracking number sahi format mein nahi hai.');
+  }
+  const response = await postexFetch(config, 'GET', `/v1/track-order/${encodeURIComponent(trackingNumber)}`);
+  const record = extractTrackingRecord(response);
+  if (!record) {
+    throw new RavaluxeIntegrationError('PostEx tracking response mein parcel record nahi mila. Baad mein try karein.');
+  }
+  const tracking = normalizeTrackingRecord(record, trackingNumber);
+  return {
+    ...tracking,
+    message: 'PostEx tracking details mil gayin. Ye read-only check hai; order status khud nahi badlega.',
+  };
+}

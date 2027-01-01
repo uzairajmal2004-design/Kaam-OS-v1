@@ -1,6 +1,6 @@
 # Aashi (Next.js)
 
-Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai: **“Aashi”** kehne par har section se hands-free baat hoti hai, jawab native Urdu voice mein sunai dete hain, tasks chalte hain, mausam aur web search hota hai, aur `ravaluxe.com` ke aaj ke visitors/orders bataye jate hain. Ab Aashi **yaad rakhti hai** aur **waqt par yaad dilati hai** — memory aur timed reminders ke saath. **Ravaluxe** section ab watch business ka poora manual workflow bhi manage karta hai (orders, products/stock, sourcing, purchases, AI content drafts, ads, reports, backup). **Android APK mein poora Kaam OS** chalta hai (WebView mein live website) aur website ki future updates APK mein khud aa jati hain; background reminders ke liye native service, exact alarms aur Urdu awaaz APK mein hain.
+Aashi (pehle **Kaam OS**) — mobile-app jaisa personal assistant app. Is mein wahi 7 sections, password login aur My Tasks hain, aur ab **Aashi voice assistant** bhi hai: **“Aashi”** kehne par har section se hands-free baat hoti hai, jawab native Urdu voice mein sunai dete hain, tasks chalte hain, mausam aur web search hota hai, aur `ravaluxe.com` ke aaj ke visitors/orders bataye jate hain. Ab Aashi **yaad rakhti hai** aur **waqt par yaad dilati hai** — memory aur timed reminders ke saath. Aashi aapki **Google Sheet order ledger** se orders, customers, payments aur profit bhi dhoond sakti hai, order add/update kar sakti hai, order follow-up reminder laga sakti hai, aur **PostEx** parcel track ya (saaf confirmation ke baad) book kar sakti hai. **Ravaluxe** section ab watch business ka poora manual workflow bhi manage karta hai (orders, products/stock, sourcing, purchases, AI content drafts, ads, reports, backup). **Android APK mein poora Kaam OS** chalta hai (WebView mein live website) aur website ki future updates APK mein khud aa jati hain; background reminders ke liye native service, exact alarms aur Urdu awaaz APK mein hain, aur APK 1.4 mein **screen-off/background Aashi wake word** bhi hai.
 
 Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai.
 
@@ -15,12 +15,13 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Wahi Supabase table `tasks`** — columns `id, title, done, created_at`. Table ya data ko rename/delete nahi kiya jata; purana data waise hi dikhta hai.
 - **Memory & Reminders** — nayi Supabase tables `aashi_memories` aur `aashi_reminders` (alag migration; purane `tasks` ko chhua nahi jata). Aashi voice se baatein save/search/delete kar sakti hai aur future ke reminders bana/list/done/cancel kar sakti hai. Naya `/memories` page inhe manage karta hai.
 - **Ravaluxe Watch Business** — `/ravaluxe` par dashboard, orders, products/stock, sourcing, purchases, content drafts, AI image generate/edit, PostEx booking/tracking, ads, reports aur settings. Nayi `ravaluxe_*` tables alag migration se banti hain; purane tables ko chhua nahi jata. Tafseel neeche.
-- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. Naye APK **1.3** mein Aashi ki listening/voice reply speed improve ki gayi hai (foran sunna shuru, streaming Urdu awaaz, shared TTS connection, tez endpointing); gallery/camera se photo-video upload aur backup/CSV downloads native support ke saath pehle se hain. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
+- **Aashi order ledger, follow-ups aur PostEx** — Aashi Google Sheet se order/customer/payment/profit search karti hai, explicit order par naya order add ya mojooda order update karti hai (delete nahi), order follow-up ka reminder + Sheet log banati hai, aur PostEx tracking live check karti hai. PostEx booking sirf existing Sheet order ke liye, aapki saaf confirmation ke baad, aur tab hoti hai jab Apps Script write setup ho.
+- **Android APK** — `public/aashi-reminders.apk`; is mein poora Kaam OS (login, dashboard, tasks, Aashi, memory/reminders, sab sections) chalta hai aur phone lock/background hone par bhi reminder notification + Urdu awaaz deliver karta hai. Naye APK **1.4** mein **background wake word** hai: `/aashi` page par “Background wake word” ON karein aur screen band/Kaam OS background hone par bhi “Aashi” bol kar baat karein. APK 1.3 ki faster voice (foran sunna shuru, streaming Urdu awaaz, shared TTS connection, tez endpointing), gallery/camera se photo-video upload aur backup/CSV downloads bhi shamil hain. `/memories` page par download button hai (APK ke andar wahi card “Reminder settings kholein” button deta hai).
 - **Secret keys sirf server par** — Supabase secret key, password aur AI/Ravaluxe keys sirf server-side env vars se parhe jate hain; browser ko kabhi nahi bheje jate.
 
 ## Aashi voice assistant kya kar sakti hai
 
-- **Har section se hands-free** — login ke baad `/aashi` par orb/mic button ek baar dabayen (browser mic permission ke liye). Iske baad kisi bhi page par **“Aashi”** bolne se full-screen voice overlay khul jata hai. Pehli baar Chrome me permission allow karein; voice wake word sirf tab foreground mein aur active tab par chalta hai.
+- **Har section se hands-free** — login ke baad `/aashi` par orb/mic button ek baar dabayen (browser mic permission ke liye). Iske baad kisi bhi page par **“Aashi”** bolne se full-screen voice overlay khul jata hai. Pehli baar Chrome me permission allow karein; browser mein voice wake word sirf tab foreground mein aur active tab par chalta hai. **Android APK 1.4+** mein `/aashi` par **Background wake word** ON karke screen band/background hone par bhi “Aashi” bol sakte hain (neeche Android section dekhein).
 - **Continuous conversation** — overlay khulne ke baad aap bolte rahein, Aashi sun kar jawab deti rehti hai. Wake word ke baad ab koi spoken “ji farmaiye” acknowledgement nahi aata — Aashi foran sunna shuru karti hai. **“Aashi so jao”** bolne par conversation band ho kar standby par wapas aa jati hai; overlay ke **So jao** button se bhi rok sakte hain. Standby par wapas **“Aashi”** bolne se phir shuru.
 - **Native Urdu voice** — jawab server ke `/api/tts` par Microsoft Edge neural Urdu voice (`ur-PK-UzmaNeural`) se bante hain aur MP3 streaming ke saath foran play hona shuru hota hai (koi API key nahi, internet zaroori). TTS WebSocket connection reuse hota hai aur wake/command par background warm-up bhi hota hai, is liye pehla audio jaldi shuru hota hai. Lambe jawab chhote hisson mein stream hote hain aur client unhein jaldi play karta hai. Overlay par **Awaaz ON/OFF** se silent kar sakte hain; `AASHI_TTS_VOICE` se doosri valid Urdu voice chunein.
 - **Screen par transcript nahi** — conversation background mein `localStorage` (`aashi-chat-v1`, aakhri 30 messages) mein save rehti hai lekin overlay/page par chat bubbles nahi dikhte. Voice aur auto-standby preference `aashi-voice-prefs-v1` mein rehti hai, aur mic permission granted ho to reload ke baad Aashi khud standby par aa jati hai.
@@ -32,6 +33,9 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
   - **Visitors** — Google Analytics 4 Data API se (service account ko GA4 property par Viewer access chahiye).
   - Dono alag alag connect hote hain; jo connect nahi hua Aashi bata deti hai ke uski setting missing hai.
 - **Sections kholna** — "My Tasks kholo", "Ravaluxe kholo" par Aashi page open kar deti hai.
+- **Google Sheet orders** — “Ali ka order batao”, “Row 150 update karo”, “is customer ka tracking number?” Aashi Sheet se customer, product, price, status, tracking, payment aur profit dhoondhti hai aur row number batati hai. Sheet mein **order date column nahi hai**, is liye latest rows ko “aaj ke orders” nahi batati. Naya order add ya mojooda order update sirf aapke saaf kehne par hota hai; delete kabhi nahi hota. Ambiguous match par pehle candidates/row poochti hai; status, tracking, price ya cost sirf explicit request par badalti hai.
+- **Order follow-ups** — “kal 11 baje is order ka follow-up lagana hai” par native reminder banta hai aur (writes configured hon to) Sheet ke **Aashi Follow-ups** tab aur order ki **Aashi Note** mein log hota hai. Aashi sirf aapko yaad dilati hai; customer ko khud message nahi karti.
+- **PostEx tracking/booking** — parcel ka live status tracking number ya Sheet order reference se check hota hai (read-only; Sheet/order status khud nahi badalta). Booking sirf existing Sheet order ke liye, jab tracking na ho aur order delivered/returned/cancelled na ho: valid `03xxxxxxxxx` phone, city, complete address, COD, pieces aur PostEx + customer/row wali confirmation ke baad. Booking error/timeout par Aashi khud dobara retry nahi karti; portal check karne ko kehti hai.
 - **Browser support** — voice input browser mein Web Speech API par chalta hai; **Chrome** recommended hai. Android APK mein voice input native Android `SpeechRecognizer` bridge se chalta hai (WebView ke andar). Agar device support na kare ya mic na mile to overlay/page par guidance/error dikhti hai. Conversation ki history Supabase mein nahi jati, sirf browser/app ke `localStorage` mein rehti hai.
 
 ## Memory & Reminders kaise kaam karta hai
@@ -43,6 +47,15 @@ Purana Streamlit app (`kaam-os`) waisa hi rehta hai; ye ek alag naya project hai
 - **Web par delivery** — jab website browser mein khuli ho to `ReminderWatcher` har 20 second mein due reminders check karke banner + browser notification dikhata hai.
 - **Android par delivery** — neeche wale APK mein Kaam OS login karein; wahi reminders phone par native notification + awaaz ke saath aate hain, aur APK mein web wala duplicate reminder banner nahi aata.
 - **Tables aur RLS** — dono nayi tables par RLS on hai, `anon`/`authenticated` roles ko koi access nahi, sirf server-side `service_role`/secret key access karti hai. Existing `tasks` table/data waisa hi rehta hai.
+
+## Aashi Google Sheet orders aur PostEx
+
+- **Sheet read (default on)** — Aashi default order Sheet ko public CSV se padhti hai (server-side). Sheet sharing **Anyone with the link — Viewer** honi chahiye; warna read fail hota hai aur Aashi saaf error deti hai. Doosri Sheet use karni ho to `GOOGLE_SHEET_ID` set karein.
+- **Columns** — orders row 3 se shuru hote hain (A-L: customer, price, delivery, status, product, note, tracking, phone, extra, net, cost, profit; R-T: Aashi Note, City, Address). Script sirf inhi order columns ko likhta hai; darmiyani M-Q columns ko nahi chhua jata. Sheet mein order date column nahi hai, is liye Aashi latest rows ko “aaj ke orders” nahi kehti.
+- **Sheet write (Apps Script, one-time)** — Google Sheet kholein > **Extensions > Apps Script** > default code hata kar `scripts/aashi-google-sheets.gs` ka poora content paste karein. Script mein `SHARED_SECRET` ko lambe random secret se badlein (default `CHANGE_ME...` ke saath write reject hota hai). Phir **Deploy > New deployment > Web app**: Execute as **Me**, Who has access **Anyone**, Deploy karke authorize karein aur `/exec` wala URL copy karein.
+- **Vercel env** — `GOOGLE_SHEETS_WEBAPP_URL` mein `/exec` URL aur `GOOGLE_SHEETS_WEBAPP_SECRET` mein wahi secret add karke **Redeploy** karein (values server-only; quotes na lagayen). Iske baghair sirf read chalta hai: `add_sheet_order` / `update_sheet_order` / follow-up Sheet log `needs_setup` batate hain aur Aashi save hone ka jhoota dawa nahi karti.
+- **Follow-ups** — pehla follow-up likhte waqt script `Aashi Follow-ups` tab khud bana deta hai aur order ki `Aashi Note` update karta hai. Reminder Supabase mein pehle se ban jata hai; agar Sheet log fail ho to Aashi saaf batati hai ke reminder set hai lekin Sheet log nahi hua.
+- **PostEx** — `POSTEX_API_TOKEN` server par set ho to tracking aur booking official API se chalti hai. **Booking ke liye Sheet write setup zaroori hai** taake tracking number wapas Sheet mein save ho sake; token ya write setup na ho to Aashi booking nahi karti. Booking hamesha existing Sheet order par, bina tracking wale order par, aur aapki confirmation ke baad hoti hai. Booking timeout/error par dobara khud retry na karein; pehle PostEx portal check karein.
 
 ## Ravaluxe Watch Business
 
@@ -66,22 +79,25 @@ APK repo mein `public/aashi-reminders.apk` par mojood hai aur deploy ke baad `ht
 
 - **Poora app + future updates** — APK ke andar full-screen WebView `https://kaam-os-v1.vercel.app` kholta hai, is liye website ke sab features (Aashi, tasks, projects, Burraq, Ravaluxe, Custom Products, Memory & Reminders, Settings) APK mein hain. Website par naya deploy hone par APK khud naya version dikhata hai; APK dobara build sirf native changes ke liye zaroori hai.
 - **Native reminders** — background foreground service, JobScheduler, exact alarms, boot receiver, notification Done action aur Urdu TTS native Android mein hain; website ka web reminder banner APK ke andar duplicate nahi hota.
-- **Voice** — APK ke andar Aashi ka mic native Android `SpeechRecognizer` se chalta hai (WebView ka Web Speech API use nahi hota); pehli baar mic permission allow karein. APK 1.3 mein silence/end-of-speech hints set hain taake baat khatam hone par result jaldi mile, aur wake ke baad spoken ACK ke baghair foran agli sunwai shuru hoti hai.
+- **Background wake word (APK 1.4+)** — `/aashi` page par **Background wake word** card ON karein. Jab Kaam OS background mein ho ya screen lock ho, native foreground service (microphone type) “Aashi” sun kar command leti hai, `/api/assistant` se jawab leti hai aur native Urdu TTS/audio se sunati hai. App khule hue yeh listening pause rehti hai taake foreground Aashi se takraye na; wapas aane par foreground voice sambhal leti hai. Notification **“Aashi background mein sun rahi hai”** par **Band karein** se OFF ho jati hai; logout par bhi band ho jati hai. Phone restart ke baad app ek baar kholna hoga. Yeh battery, microphone aur internet use karti hai; kuch OEM/device screen-off par mic ya service band kar sakte hain, is liye Xiaomi/Redmi/Realme/Oppo/Vivo par Autostart aur Battery optimization allow karein aur apne phone par zaroor test karein.
+- **Voice** — APK ke andar Aashi ka mic native Android `SpeechRecognizer` se chalta hai (WebView ka Web Speech API use nahi hota); pehli baar mic permission allow karein. APK 1.3+ mein silence/end-of-speech hints set hain taake baat khatam hone par result jaldi mile, aur wake ke baad spoken ACK ke baghair foran agli sunwai shuru hoti hai. Background wake word ke liye device par Google speech recognition service aur internet zaroori hai.
 - **Gallery, camera aur downloads (APK 1.2+)** — Ravaluxe media upload par tap karne se “Gallery / files se chunein”, “Camera se photo khinchein” aur “Camera se video banayein” options milte hain; JSON backup restore ke liye system file picker khulta hai. Camera se li gayi photo/video phone gallery mein bhi save hoti hai. Backup JSON aur CSV export download ho kar phone ke **Downloads** folder mein save hote hain (Android 8/9 par storage permission maangi jayegi; deny karne par app ke Download folder mein save hoga).
 
 1. Phone par **Settings > Security > Unknown sources / Install unknown apps** allow karein (browser/file manager jo APK khole).
-2. APK install/update karein — **Kaam OS** (Android 8.0 ya naya; package `com.uzair.aashi.reminders`). Purani **Aashi Reminders** APK ke upar seedha install ho jata hai; same package aur debug signature hai.
+2. APK install/update karein — **Kaam OS** (Android 8.0 ya naya; package `com.uzair.aashi.reminders`). Purani **Aashi Reminders**/Kaam OS APK ke upar seedha install ho jata hai; same package aur debug signature hai.
 3. App khulte hi Kaam OS ka **login page** aayega. Wahi **App password** daalein jo website par use karte hain (password save nahi hota; login cookie browser/WebView mein aur signed token native reminders ke liye device par 30 din rehta hai).
 4. Pehli baar login ke baad **Reminder Settings** khud khulega. **Reminders ON karein** aur jo permissions maangein wo allow karein:
-   - **Microphone** (Aashi voice ke liye, jab pehli baar mic use karein)
-   - **Notifications** (Android 13+)
+   - **Microphone** (Aashi voice aur background wake word ke liye)
+   - **Notifications** (Android 13+; reminders aur background listening notification ke liye)
    - **Alarms & reminders / Exact alarms** (Android 12+; is ke baghair phone sleep mein reminder late aa sakta hai)
    - **Battery optimization band** (Android ko app background mein rokne se roke)
    - Xiaomi/Redmi/Realme/Oppo/Vivo par **Autostart / Background activity** bhi allow karein
-5. Reminder Settings baad mein bhi khol sakte hain: Kaam OS mein **Memory & Reminders** page par **Reminder settings kholein** button, ya ongoing notification par **Reminders settings** action.
-6. App ka ongoing notification “Kaam OS reminders on hain” dikhega — ise band na karein jab tak reminders chahiye hon. Kaam OS mein logout karne par native reminders ruk jate hain; dobara login karne par agar Reminders ON tha to khud wapas resume ho jate hain.
+5. **Background wake word ON karein** — Kaam OS mein **Aashi** page kholein aur **Background wake word** card ka switch ON karein. Agar mic ya notifications permission baqi ho to app usi waqt maangega; dono allow karein. ON hone ke baad card ka status batata hai ke background listening chal rahi hai ya app khule hue paused hai. App ko background karke ya screen lock karke **“Aashi”** bol kar test karein; ongoing notification **“Aashi background mein sun rahi hai”** dikhegi.
+6. Reminder Settings baad mein bhi khol sakte hain: Kaam OS mein **Memory & Reminders** page par **Reminder settings kholein** button, ya ongoing notification par **Reminders settings** action.
+7. App ke ongoing notifications — “Kaam OS reminders on hain” aur (agar ON ho) “Aashi background mein sun rahi hai” — band na karein jab tak yeh features chahiye hon. Background listening ko kabhi bhi notification ke **Band karein** action ya `/aashi` card ke switch se OFF kar sakte hain. Kaam OS mein logout karne par native reminders aur background listening dono ruk jate hain; dobara login karne par reminders (agar ON tha) khud resume hote hain, background wake word ko phir ON karna hoga.
 
-Kaise chalta hai: app ON hone par foreground service har 30 second mein server se pending reminders sync karti hai, JobScheduler har 15 minute par backup sync karta hai, exact AlarmManager alarm har reminder ke liye lagta hai, phone restart par BootReceiver alarms dobara set karta hai, aur alarm par notification + Urdu TTS awaaz (agar phone TTS mein Urdu voice ho to; warna default voice) chalti hai. Notification par **Done** dabane se reminder server par done ho jata hai.
+Kaise chalta hai: app ON hone par reminder foreground service har 30 second mein server se pending reminders sync karti hai, JobScheduler har 15 minute par backup sync karta hai, exact AlarmManager alarm har reminder ke liye lagta hai, phone restart par BootReceiver alarms dobara set karta hai, aur alarm par notification + Urdu TTS awaaz (agar phone TTS mein Urdu voice ho to; warna default voice) chalti hai. Notification par **Done** dabane se reminder server par done ho jata hai.
+Background wake word ON ho aur app background/screen lock ho to native microphone foreground service wake mode mein sunna shuru karti hai; “Aashi” sunte hi command mode mein aati hai, jawab server se leti hai aur native audio/TTS se sunati hai. App wapas foreground mein aane par yeh service pause ho jati hai aur foreground Aashi voice sambhal leti hai. Phone restart ke baad background wake word ke liye Kaam OS ek baar kholna hoga.
 
 Note: yeh debug-signed, sideload ke liye personal APK hai (Play Store ke liye nahi). Iska server URL `android/app/src/main/java/com/uzair/aashi/reminders/AppConfig.java` mein `https://kaam-os-v1.vercel.app` hai. APK dobara build karni ho to Android Studio (JDK 17) se `android/` project khol kar assembleDebug karein, ya (JDK 17 aur Android SDK 34 set hona chahiye):
 ```powershell
@@ -132,6 +148,9 @@ Copy-Item app\build\outputs\apk\debug\app-debug.apk ..\public\aashi-reminders.ap
 | `GA4_PROPERTY_ID` | GA4 Admin > Property settings (numbers wali ID) | Visitors ke liye |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Google Cloud service account JSON ka `client_email` | Visitors ke liye |
 | `GOOGLE_PRIVATE_KEY` | Usi JSON ka `private_key` | Visitors ke liye |
+| `GOOGLE_SHEET_ID` | Optional: order ledger Sheet ID; default order Sheet code mein set hai | Nahi |
+| `GOOGLE_SHEETS_WEBAPP_URL` | Apps Script Web App ka `/exec` URL (`scripts/aashi-google-sheets.gs`) | Sheet writes, follow-up log aur PostEx booking ke liye |
+| `GOOGLE_SHEETS_WEBAPP_SECRET` | Wahi `SHARED_SECRET` jo Apps Script mein set kiya (server-only) | Sheet writes, follow-up log aur PostEx booking ke liye |
 
 Local computer par purani 3 values pehle se `.env.local` mein hain — bas nayi values neeche add karein. `.env.example` mein sab namoonay mojood hain.
 
@@ -280,16 +299,20 @@ Agar `.env.local` dobara banana ho to `.env.example` copy karein aur asli values
 App pehle se deploy hai. Nayi Aashi settings ke liye:
 
 1. Supabase Dashboard > **SQL Editor** mein dono migrations chalayein (agar abhi tak nahi chalayi): `supabase/migrations/20261227_aashi_memory_reminders.sql` aur `supabase/migrations/20261230_ravaluxe_watch_business.sql`.
-2. Vercel > apna project > **Settings > Environment Variables** kholein.
-3. Ye naye variables add karein (Production + Preview dono):
+2. Google Sheet orders likhne aur PostEx booking ke liye `scripts/aashi-google-sheets.gs` ko Apps Script Web App ke tor par deploy karein (upar **Aashi Google Sheet orders aur PostEx** section dekhein) aur `/exec` URL + `SHARED_SECRET` tayyar rakhein.
+3. Vercel > apna project > **Settings > Environment Variables** kholein.
+4. Ye variables add karein (Production + Preview dono):
    - `AI_API_KEY` (Sensitive)
    - optional: `AI_BASE_URL`, `AI_MODEL`, `TAVILY_API_KEY` (Sensitive), `AASHI_DEFAULT_CITY`, `AASHI_TTS_VOICE`
+   - Google Sheet: `GOOGLE_SHEETS_WEBAPP_URL`, `GOOGLE_SHEETS_WEBAPP_SECRET` (Sensitive), optional `GOOGLE_SHEET_ID`
    - optional Ravaluxe: `WOOCOMMERCE_URL`, `WOOCOMMERCE_CONSUMER_KEY` (Sensitive), `WOOCOMMERCE_CONSUMER_SECRET` (Sensitive), `POSTEX_API_TOKEN` (Sensitive), `POSTEX_BASE_URL`, `POSTEX_PICKUP_ADDRESS_CODE`, `FAL_KEY` (Sensitive), `FAL_IMAGE_MODEL`, `FAL_IMAGE_HIGH_MODEL`, `FAL_IMAGE_EDIT_MODEL`, `FAL_BASE_URL`, `IMAGE_AI_PROVIDER`, `OPENAI_API_KEY` (Sensitive, optional), `OPENAI_IMAGE_MODEL`, `OPENAI_BASE_URL`, `GA4_PROPERTY_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (Sensitive)
-4. Values ke gird quotes na lagayen.
-5. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
-6. Deploy ke baad live site kholein, login karein, **Aashi** tab par mic permission dein, phir kisi bhi section mein **“Aashi”** bol kar poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao". Aakhir mein **“Aashi so jao”** bol kar conversation band karein.
-7. Memory/reminders test karein: **“Aashi, PostEx par book karna hai, sham 5 baje yaad dilana”** — jawab mein reminder save hona chahiye; phir `/memories` par reminder dikhega. Phone par `/memories` se Kaam OS APK download/update karke login karein aur pehli baar khulne wale Reminder Settings mein reminders ON karein.
-8. Ravaluxe test karein: `/ravaluxe` kholein, dashboard → order banayen → stock/product update check karein → Settings mein integration status dekhein. Agar setup card aaye to migration step dobara check karein.
+5. Values ke gird quotes na lagayen.
+6. **Deployments > Redeploy** (three dots > Redeploy) dabayen — env changes sirf naye deployment par lagte hain.
+7. Deploy ke baad live site kholein, login karein, **Aashi** tab par mic permission dein, phir kisi bhi section mein **“Aashi”** bol kar poochein: "Aaj mausam kaisa hai?" aur "Ravaluxe ke aaj ke orders batao". Aakhir mein **“Aashi so jao”** bol kar conversation band karein.
+8. Memory/reminders test karein: **“Aashi, PostEx par book karna hai, sham 5 baje yaad dilana”** — jawab mein reminder save hona chahiye; phir `/memories` par reminder dikhega.
+9. Google Sheet orders read-only test karein: kisi customer ya row ka order/tracking poochein; Aashi ko Sheet se jawab dena chahiye. Order add/update ya follow-up likhna **asli Sheet change** karta hai, is liye bina matlab ke test na karein. PostEx booking asli shipment banati hai; pehle `POSTEX_API_TOKEN` aur Sheet write setup confirm karein.
+10. Ravaluxe test karein: `/ravaluxe` kholein, dashboard → order banayen → stock/product update check karein → Settings mein integration status dekhein. Agar setup card aaye to migration step dobara check karein.
+11. Phone par `/memories` se Kaam OS APK **1.4** download/update karke login karein. Pehli baar Reminder Settings mein reminders ON karein; phir **Aashi** page par **Background wake word** ON karein aur app background/screen lock karke “Aashi” bol kar test karein.
 
 Code update karne ke liye:
 
@@ -328,10 +351,15 @@ Vercel khud naya deploy bana dega (1–3 minute). Home Screen shortcut live URL 
 - **“Memory & Reminders setup baqi hai”** — Supabase SQL Editor mein `supabase/migrations/20261227_aashi_memory_reminders.sql` chalayein; uske baad page refresh karein.
 - **Reminder banate waqt “waqt guzar chuka hai”** — PKT mein future ka time dein (misaal “aaj sham 6 baje” ya “kal subah 9 baje”).
 - **Android app mein reminder nahi aa raha** — Kaam OS mein **Memory & Reminders → Reminder settings kholein** se Reminders ON ho, Notifications + Alarm + Battery permissions allow hon, aur OEM Autostart allow ho. Reminder Settings mein “Abhi sync karein” dabayen; ongoing notification “Kaam OS reminders on hain” nazar aani chahiye. Phone par internet aur sahi PKT time zaroori hai.
-- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders/Kaam OS APK ke upar naya Kaam OS APK (version 1.3) seedha install ho jata hai (same package aur debug signature).
-- **APK mein photo/video upload ya download kaam nahi kar raha** — Naya APK 1.3 install karein aur app ko poori tarah band karke dobara kholein. Ravaluxe media upload par Gallery/Camera options aane chahiye; backup/CSV download par notification aati hai aur file phone ke Downloads folder mein hoti hai. Android 8/9 par storage permission allow karein.
-- **Android app “Session khatam” ya login fail** — App ke andar Kaam OS ke login page par wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein. Native reminders bhi naye login ke baad khud resume ho jate hain.
-- **Android app mein Aashi mic kaam nahi kar raha** — Pehli baar Aashi on karte waqt Microphone permission allow karein; agar pehle deny kiya tha to phone Settings → Apps → Kaam OS → Permissions se Microphone allow karein. Voice recognition ke liye device par Google speech service aur internet zaroori hai.
+- **Aashi Google Sheet orders nahi bata rahi** — Sheet sharing **Anyone with the link — Viewer** honi chahiye (warna public CSV read fail hota hai); `GOOGLE_SHEET_ID` ghalat na ho. Write tools ka `needs_setup` aana is ka matlab hai Apps Script URL/secret Vercel par set nahi ya redeploy nahi hua.
+- **Aashi order save / follow-up Sheet log nahi hua** — `GOOGLE_SHEETS_WEBAPP_URL` (`/exec`) aur `GOOGLE_SHEETS_WEBAPP_SECRET` Vercel env mein add karke **Redeploy** karein; Apps Script mein `SHARED_SECRET` default `CHANGE_ME...` na ho, deployment access **Anyone** ho, aur script Sheet ke owner account se deploy ho. Agar follow-up reminder ban gaya lekin `sheet_logged:false` aaya to reminder Supabase mein mojood hai magar Sheet log nahi hua.
+- **PostEx connected nahi / booking nahi hoti** — `POSTEX_API_TOKEN` server env mein add karke redeploy karein; booking ke liye Apps Script Sheet write setup bhi zaroori hai, order Sheet mein mojood ho, us par tracking na ho, aur confirmation PostEx + customer/row ke saath ho. Booking error/timeout ke baad khud dobara try na karein — pehle PostEx portal check karein.
+- **Background wake word ON nahi hota / kaam nahi karta** — APK **1.4** install karein, **Aashi** page par card ON karein, Microphone + Notifications allow karein, aur ongoing notification **“Aashi background mein sun rahi hai”** ko Band na karein. Status card ka “App khule hue paused” hona normal hai: listening tab active hoti hai jab app background ya screen lock ho. OEM phone par Autostart + Battery optimization allow karein; phone restart ke baad Kaam OS ek baar kholein. Device par Google speech service aur internet zaroori hai. Agar notification action se band kiya tha to card dobara ON karein.
+- **Background wake word screen lock/background par khud band ho jata hai** — Kuch OEM/Android builds background microphone ya foreground service ko restrict karte hain. Battery optimization se app ko unrestricted karein, Autostart allow karein, aur lock screen par notification ko ongoing rakhein. Yeh har phone par guarantee nahi; foreground Aashi aur reminders hamesha kaam karte rahenge.
+- **APK install nahi ho raha** — Android 8.0+ chahiye; browser ko “Install unknown apps” permission dein. Yeh debug-signed personal APK hai. Purani Aashi Reminders/Kaam OS APK ke upar naya Kaam OS APK (version 1.4) seedha install ho jata hai (same package aur debug signature).
+- **APK mein photo/video upload ya download kaam nahi kar raha** — Naya APK 1.4 install karein aur app ko poori tarah band karke dobara kholein. Ravaluxe media upload par Gallery/Camera options aane chahiye; backup/CSV download par notification aati hai aur file phone ke Downloads folder mein hoti hai. Android 8/9 par storage permission allow karein.
+- **Android app “Session khatam” ya login fail** — App ke andar Kaam OS ke login page par wahi `APP_PASSWORD` use karein jo website par hai; password badalne par purane sessions (browser + app) logout ho jate hain, app mein dobara login karein. Native reminders naye login ke baad khud resume ho jate hain; background wake word ko phir ON karna hoga.
+- **Android app mein Aashi mic kaam nahi kar raha** — Pehli baar Aashi on karte waqt Microphone permission allow karein; agar pehle deny kiya tha to phone Settings → Apps → Kaam OS → Permissions se Microphone allow karein. Voice recognition ke liye device par Google speech service aur internet zaroori hai. Background wake word ke liye `/aashi` card par status aur error message dekhein.
 - **APK mein naya website feature nahi aa raha** — App poori tarah band karke dobara kholein (ya phone restart karein); WebView live site load karta hai, is liye internet chahiye. Native APK changes ke liye naya APK build/install zaroori hai.
 - **`/ravaluxe` par setup card aa raha hai** — Supabase SQL Editor mein `supabase/migrations/20261230_ravaluxe_watch_business.sql` chalayein, phir page refresh karein. Purane tables/data ko koi nuqsan nahi hota.
 - **Ravaluxe media upload fail / bucket error** — Supabase Storage mein `ravaluxe-media` bucket migration se banta hai; SQL poora chala tha confirm karein aur file 100 MB se chhoti + allowed type (JPG/PNG/WEBP/GIF/MP4/MOV/WEBM) rakhein.
@@ -368,8 +396,9 @@ src/
       ravaluxe/             Ravaluxe watch business server page + setup card
       projects/ burraq/ custom-products/ settings/
   components/
-    AashiClient.tsx         Voice-first /aashi setup page (no visible transcript)
-    aashi/AashiVoiceProvider.tsx  Global wake-word/standby, Web Speech API, TTS playback, local history
+    AashiClient.tsx         Voice-first /aashi setup page (no visible transcript) + BackgroundListeningCard
+    aashi/AashiVoiceProvider.tsx  Global wake-word/standby, Web Speech API, TTS playback, local history, native visibility pause/resume
+    aashi/BackgroundListeningCard.tsx  APK 1.4 background wake-word switch, status, permissions/battery guidance
     aashi/AashiGlobalVoice.tsx    Full-screen voice overlay + floating standby/off pill
     aashi/AashiOrb.tsx      Animated voice orb
     AppShell.tsx            Header + 5-tab nav; mounts provider + voice + ReminderWatcher + AndroidBridgeSync
@@ -392,14 +421,19 @@ src/
       actions.ts            Validated mutations, stock/order logic, backup restore
       backup.ts             JSON backup/restore checks
       integrations.ts       AI content, WooCommerce status/draft/publish, integration status
+      postex.ts             Official PostEx booking/tracking client with retry-safe errors
     assistant/
-      agent.ts              Aashi native-Urdu system prompt + memory/PKT context + tool loop
-      tools.ts              Tool definitions/executor + delete confirmation guard + memory/reminder tools
+      agent.ts              Aashi native-Urdu system prompt + memory/PKT/Sheet/PostEx context + tool loop
+      tools.ts              Tool definitions/executor + delete/confirmation guards + memory/order/PostEx tools
+      google-sheets.ts      Public CSV order ledger read + Apps Script webhook writes/follow-up log
+      order-tools.ts        Order search/add/update/follow-up + PostEx status/track/confirm-gated booking
       voice.ts              Wake word, sleep phrase, speech text helpers
       android-speech.ts     Android WebView native SpeechRecognizer bridge adapter
       weather.ts            Open-Meteo weather (no key)
       search.ts             Tavily / DuckDuckGo / Mwmbl web search
       ravaluxe.ts           WooCommerce orders + GA4 visitors
+scripts/
+  aashi-google-sheets.gs  Apps Script Web App for Sheet order writes, follow-up tab/note, tracking save
 supabase/
   migrations/
     20261227_aashi_memory_reminders.sql  New memory/reminder tables + RLS (supabase SQL Editor mein chalayein)
@@ -408,10 +442,12 @@ android/
   app/src/main/java/com/uzair/aashi/reminders/
     MainActivity.java       Full-screen WebView (Kaam OS) + AndroidApp/AndroidVoice bridges
     ReminderSetupActivity.java  Native Reminder Settings + first-run permissions guide
-    AndroidAppBridge.java   setSessionToken / openReminderSettings / isRemindersEnabled
-    AndroidVoiceBridge.java SpeechRecognizer bridge for Aashi voice
-    ReminderService.java, AlarmScheduler.java, SyncManager.java, Prefs.java, ...  Native reminders
+    AndroidAppBridge.java   session token / reminder settings / background-listening state and toggle
+    AndroidVoiceBridge.java Session-safe SpeechRecognizer bridge for foreground Aashi voice
+    WakeWordService.java   Background wake-word foreground service (mic, wake/command modes, TTS/audio, pause when app visible)
+    WakeWordActionReceiver.java  Notification "Band karein" stop action for background listening
+    ReminderService.java, AlarmScheduler.java, SyncManager.java, Prefs.java, ...  Native reminders + wake prefs/logout cleanup
 public/
   icon.svg                  App icon / favicon (Aashi)
-  aashi-reminders.apk       Downloadable full Kaam OS Android APK 1.3 (WebView + native reminders + gallery/camera picker + downloads + faster voice)
+  aashi-reminders.apk       Downloadable full Kaam OS Android APK 1.4 (WebView + native reminders + background wake word + gallery/camera picker + downloads + faster voice)
 ```

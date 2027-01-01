@@ -36,6 +36,11 @@ export default function AndroidAppCard() {
               Notifications, Alarm aur Battery optimization permissions allow karein.
               Xiaomi/Redmi/Realme/Oppo/Vivo par Autostart bhi allow karein.
             </p>
+            <p>
+              Background wake word ke liye <strong>Aashi</strong> page par{' '}
+              <strong>Background wake word</strong> ON karein — screen band hone par bhi “Aashi”
+              bol kar baat kar sakte hain.
+            </p>
             <button
               type="button"
               className="btn btn-primary apk-download"
@@ -46,11 +51,12 @@ export default function AndroidAppCard() {
           </>
         ) : (
           <>
-            <h2>Android app: poora Kaam OS + reminders</h2>
+            <h2>Android app: poora Kaam OS + background Aashi</h2>
             <p>
               <strong>Kaam OS</strong> Android APK mein poora app (Aashi, tasks, memory aur
-              reminders) hai, aur phone lock hone par bhi reminder notification aur awaaz ke saath
-              aata hai (Android 8.0 ya naya).
+              reminders) hai. Phone lock ya background hone par bhi reminder notification aur
+              awaaz ke saath aata hai, aur naya <strong>background wake word</strong> screen band
+              hone par “Aashi” bolte hi baat shuru kar deta hai (Android 8.0 ya naya).
             </p>
             <p>
               APK install karke wahi <strong>App password</strong> se login karein. Phir{' '}

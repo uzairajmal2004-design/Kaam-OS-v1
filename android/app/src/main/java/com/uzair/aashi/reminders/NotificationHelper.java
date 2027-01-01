@@ -11,7 +11,9 @@ import android.graphics.drawable.Icon;
 public final class NotificationHelper {
     public static final String CHANNEL_REMINDERS = "aashi_reminders";
     public static final String CHANNEL_SERVICE = "aashi_service";
+    public static final String CHANNEL_WAKE = "aashi_wake";
     public static final int SERVICE_NOTIFICATION_ID = 7301;
+    public static final int WAKE_NOTIFICATION_ID = 7303;
     private static final int ACCENT_COLOR = 0xFF0F6B5C;
 
     private NotificationHelper() {
@@ -41,6 +43,16 @@ public final class NotificationHelper {
         service.setDescription(c.getString(R.string.service_channel_description));
         service.setShowBadge(false);
         nm.createNotificationChannel(service);
+
+        NotificationChannel wake = new NotificationChannel(
+                CHANNEL_WAKE,
+                c.getString(R.string.wake_channel_name),
+                NotificationManager.IMPORTANCE_LOW
+        );
+        wake.setDescription(c.getString(R.string.wake_channel_description));
+        wake.setShowBadge(false);
+        wake.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(wake);
     }
 
     private static int notificationId(long reminderId) {
@@ -136,6 +148,52 @@ public final class NotificationHelper {
                 .setContentIntent(contentIntent)
                 .addAction(settingsAction)
                 .build();
+    }
+
+    public static Notification buildWakeNotification(Context c) {
+        ensureChannels(c);
+        Intent openIntent = new Intent(c, MainActivity.class);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+                c, 7003, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        Intent stopIntent = new Intent(c, WakeWordActionReceiver.class);
+        stopIntent.setAction(WakeWordActionReceiver.ACTION_STOP);
+        PendingIntent stopPending = PendingIntent.getBroadcast(
+                c, 7004, stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        Notification.Action stopAction = new Notification.Action.Builder(
+                Icon.createWithResource(c, android.R.drawable.ic_menu_close_clear_cancel),
+                c.getString(R.string.wake_stop_action),
+                stopPending
+        ).build();
+
+        return new Notification.Builder(c, CHANNEL_WAKE)
+                .setSmallIcon(R.drawable.ic_stat_bell)
+                .setContentTitle(c.getString(R.string.wake_notification_title))
+                .setContentText(c.getString(R.string.wake_notification_text))
+                .setStyle(new Notification.BigTextStyle().bigText(c.getString(R.string.wake_notification_text)))
+                .setColor(ACCENT_COLOR)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(contentIntent)
+                .addAction(stopAction)
+                .build();
+    }
+
+    public static void cancelWakeNotification(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null) {
+            try {
+                nm.cancel(WAKE_NOTIFICATION_ID);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     public static void cancelReminder(Context c, long reminderId) {

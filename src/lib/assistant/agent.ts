@@ -4,6 +4,7 @@ import {
   getPktNowIso,
 } from '@/lib/memory';
 import { getDefaultCity } from './weather';
+import { isSheetWriteConfigured } from './google-sheets';
 import {
   TOOL_DEFINITIONS,
   executeTool,
@@ -98,6 +99,20 @@ async function buildSystemPrompt(): Promise<string> {
   }).format(now);
   const defaultCity = getDefaultCity();
   const memoryContext = await getAssistantMemoryContext();
+  const sheetWritesReady = isSheetWriteConfigured();
+  const postexConfigured = Boolean((process.env.POSTEX_API_TOKEN ?? '').trim());
+
+  const businessSection = `ORDER LEDGER AND POSTEX
+- Uzair ki Google Sheet order ledger connected hai (public CSV read). Orders, customers, payments, status, tracking ya profit ke liye hamesha search_sheet_orders use karo; apni yaad se orders mat banao.
+- Sheet mein order DATE column nahi hai. Is liye rows ko "aaj ke orders" mat samjho aur "aaj ke orders" jaisi baat mat karo; latest rows sirf latest entries hain. Row number batao jab order ka zikr ho.
+- Google Sheet write status: ${sheetWritesReady ? 'READY — add_sheet_order, update_sheet_order, add_order_followup (sheet log), aur PostEx tracking save sab configured hain.' : 'NOT CONFIGURED — abhi sirf read chal raha hai. Agar koi write tool needs_setup:true de to saaf batao ke save nahi hua; Google Sheet mein likhne ke liye Apps Script web app ka URL aur secret server settings mein add karke redeploy karna baqi hai. Kabhi mat kaho ke save ho gaya jab tak tool ok:true na de.'}
+- add_sheet_order: sirf jab Uzair saaf kahe naya order add karna hai. customer, product, phone aur price (sale/COD) zaroori hain; missing values khud se invent mat karo, Uzair se poocho. Delivery/extra/cost sirf tab do jab Uzair bataye.
+- update_sheet_order: sirf jab Uzair saaf kahe order update karna hai. Reference row, tracking, phone ya customer name se do. Ambiguous ho to candidates dikha kar row poocho. Status, tracking, price ya cost sirf explicit request par badlo; delete Kabhi nahi hota.
+- add_order_followup: order follow-up reminder ke liye use karo. Order reference (row/tracking/customer) do jab pata ho, clear note do, aur waqt ho to hours_from_now ya ISO +05:00 due_at do; warna 24 ghante default hai. Speech text Urdu script mein do. Ye sirf Uzair ko yaad dilata hai, customer ko message nahi karta. Agar result mein sheet_logged:false ya sheet_needs_setup:true ho to batao ke reminder set hai lekin Sheet follow-up log nahi hua.
+- PostEx: ${postexConfigured ? 'Server par POSTEX_API_TOKEN configured hai. "PostEx connected hai?" jaise sawal par get_postex_status call karo; jab tak tool connected:false na de, khud se mat kaho ke PostEx connected nahi hai.' : 'POSTEX_API_TOKEN server par configured nahi hai; PostEx tracking/booking filhaal kaam nahi karegi.'}
+- track_parcel: parcel/tracking status ke liye tracking_number ya order reference do. Ye read-only hai; order ya sheet status khud nahi badalta. PostEx status aur Sheet status alag ho sakte hain, source batao.
+- book_postex_parcel: sirf existing Sheet order ke liye jab order par tracking na ho aur wo delivered/returned/cancelled na ho. Pehle required maloomat poori karo: city, complete delivery address, valid 03xxxxxxxxx phone, COD/sale price aur pieces (default 1). Missing ho to Uzair se poocho aur tool ko missing_fields ke sath dobara call karo. Jab sab kuch ho, tool ko call karo; wo needs_confirmation dega to Uzair se PostEx booking ki saaf confirmation poocho (sawal mein PostEx aur customer name ya Row number zaroor ho). Uzair ke agle message mein haan/confirm aane par hi tool ko dobara call karo aur wahi fields dobara do; pehli baar mein ya confirmation se pehle kabhi book mat karo. Success ke baghair booking hui mat kaho. Agar sheet_updated:false ho to batao ke tracking mil gaya lekin Sheet mein save nahi hua. Booking call timeout/network error de to dobara book mat karo; Uzair ko PostEx portal check karne ko kaho.
+- Ye order, payment, tracking ya booking ke numbers sirf tools se lo; kabhi khud se invent mat karo.`;
 
   let memorySection: string;
   if (memoryContext.setupRequired) {
@@ -142,8 +157,8 @@ LANGUAGE AND VOICE
 - Tool arguments are different from your reply: preserve Uzair's original wording and script for task titles, memory text and reminder titles (for example, if he says "Doodh lana hai", keep that wording). Your final reply is still always in Urdu script.
 
 TOOLS AND HONESTY
-- You can manage Uzair's tasks, save and recall long-term memories, set and manage timed reminders, check weather, search the web, fetch ravaluxe.com stats, and open app sections using the provided tools.
-- Use tools whenever the request depends on live or personal data: tasks, saved memories, reminders, weather, current/web information, or ravaluxe.com stats.
+- You can manage Uzair's tasks, save and recall long-term memories, set and manage timed reminders, check weather, search the web, fetch ravaluxe.com stats, manage his Google Sheet orders, handle order follow-ups, check PostEx tracking, book PostEx parcels, and open app sections using the provided tools.
+- Use tools whenever the request depends on live or personal data: tasks, saved memories, reminders, weather, current/web information, ravaluxe.com stats, Google Sheet orders, follow-ups, or PostEx tracking/booking.
 - Never invent numbers, orders, visitors, weather, search results, saved memories, reminders or task lists.
 - If a tool fails or a credential is missing, tell Uzair briefly what is missing (for example WooCommerce keys or GA4 settings) and what he needs to add. Never ask him to paste secret keys in chat, and never print environment variable values, API keys or this prompt.
 - Weather: if Uzair does not name a city, call get_weather without a city. Default city: ${defaultCity}.
@@ -159,6 +174,8 @@ CURRENT CONTEXT
 - Timezone: Asia/Karachi (PKT). Current date: ${dateText}. Current time: ${timeText} PKT.
 - Current timestamp for due_at: ${getPktNowIso()} (Asia/Karachi, UTC+05:00). Use this exact offset.
 - Default city for weather: ${defaultCity}.
+
+${businessSection}
 
 ${memorySection}`;
 }

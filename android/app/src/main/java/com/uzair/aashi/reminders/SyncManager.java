@@ -131,8 +131,10 @@ public final class SyncManager {
             AlarmScheduler.cancelAlarm(app, r.id);
         }
         ReminderService.stop(app);
+        WakeWordService.stop(app);
         BackgroundSync.cancel(app);
         NotificationHelper.cancelAll(app);
         Prefs.clearSession(app);
+        WakeWordService.notifyStateChanged(app);
     }
 }

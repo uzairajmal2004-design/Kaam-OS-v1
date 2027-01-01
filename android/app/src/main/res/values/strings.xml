@@ -11,4 +11,9 @@
     <string name="settings_action">Reminders settings</string>
     <string name="service_notification_title">Kaam OS reminders on hain</string>
     <string name="service_notification_text">Aashi reminders sync aur exact alarms chal rahe hain. Tap karke Kaam OS kholein.</string>
+    <string name="wake_channel_name">Aashi Background Listening</string>
+    <string name="wake_channel_description">Keeps Aashi listening for the wake word when the app is in background or screen is off</string>
+    <string name="wake_notification_title">Aashi background mein sun rahi hai</string>
+    <string name="wake_notification_text">Aashi bolein aur baat karein. Rokne ke liye Band karein dabayen.</string>
+    <string name="wake_stop_action">Band karein</string>
 </resources>

@@ -12,6 +12,7 @@ import {
 } from './Icons';
 import PageHeader from './PageHeader';
 import AashiOrb from './aashi/AashiOrb';
+import BackgroundListeningCard from './aashi/BackgroundListeningCard';
 import { useAashiVoice } from './aashi/AashiVoiceProvider';
 
 export default function AashiClient() {
@@ -146,6 +147,8 @@ export default function AashiClient() {
           <span className="aashi-stage-footnote">Urdu female voice</span>
         </div>
       </section>
+
+      <BackgroundListeningCard />
 
       <div className="aashi-guide" aria-label="Aashi kaise kaam karti hai">
         <article className="aashi-guide-card">

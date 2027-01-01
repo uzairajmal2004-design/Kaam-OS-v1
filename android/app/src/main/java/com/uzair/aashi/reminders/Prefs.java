@@ -17,6 +17,9 @@ public final class Prefs {
     private static final String KEY_SETUP_PROMPTED = "setup_prompted";
     private static final String KEY_LAST_SYNC = "last_sync";
     private static final String KEY_REMINDERS = "reminders_json";
+    private static final String KEY_WAKE_ENABLED = "wake_enabled";
+    private static final String KEY_WAKE_ERROR = "wake_error";
+    private static final String KEY_WAKE_HISTORY = "wake_history";
     private static final String DELIVERED_PREFIX = "delivered_";
 
     private Prefs() {
@@ -131,6 +134,44 @@ public final class Prefs {
         editor.apply();
     }
 
+    public static boolean isWakeEnabled(Context c) {
+        return sp(c).getBoolean(KEY_WAKE_ENABLED, false);
+    }
+
+    public static void setWakeEnabled(Context c, boolean enabled) {
+        sp(c).edit().putBoolean(KEY_WAKE_ENABLED, enabled).apply();
+    }
+
+    public static String getWakeError(Context c) {
+        return sp(c).getString(KEY_WAKE_ERROR, "");
+    }
+
+    public static void setWakeError(Context c, String error) {
+        String message = error == null ? "" : error;
+        sp(c).edit().putString(KEY_WAKE_ERROR, message).apply();
+    }
+
+    public static void clearWakeError(Context c) {
+        sp(c).edit().remove(KEY_WAKE_ERROR).apply();
+    }
+
+    public static JSONArray getWakeHistory(Context c) {
+        String raw = sp(c).getString(KEY_WAKE_HISTORY, "[]");
+        try {
+            return new JSONArray(raw == null ? "[]" : raw);
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    public static void saveWakeHistory(Context c, JSONArray history) {
+        sp(c).edit().putString(KEY_WAKE_HISTORY, history == null ? "[]" : history.toString()).apply();
+    }
+
+    public static void clearWakeHistory(Context c) {
+        sp(c).edit().remove(KEY_WAKE_HISTORY).apply();
+    }
+
     public static void clearSession(Context c) {
         SharedPreferences p = sp(c);
         SharedPreferences.Editor editor = p.edit();
@@ -138,6 +179,9 @@ public final class Prefs {
         editor.remove(KEY_TOKEN_EXPIRES_AT);
         editor.remove(KEY_LAST_SYNC);
         editor.remove(KEY_REMINDERS);
+        editor.remove(KEY_WAKE_ENABLED);
+        editor.remove(KEY_WAKE_ERROR);
+        editor.remove(KEY_WAKE_HISTORY);
         for (String key : p.getAll().keySet()) {
             if (key != null && key.startsWith(DELIVERED_PREFIX)) {
                 editor.remove(key);

@@ -29,6 +29,15 @@ import {
   type Reminder,
 } from '@/lib/memory';
 import { getRavaluxeStats, type StatPeriod } from './ravaluxe';
+import {
+  addOrderFollowupTool,
+  addSheetOrderTool,
+  bookPostexParcelTool,
+  getPostExStatusTool,
+  searchSheetOrdersTool,
+  trackParcelTool,
+  updateSheetOrderTool,
+} from './order-tools';
 import { webSearch } from './search';
 import { getWeather } from './weather';
 
@@ -309,6 +318,180 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
             description: 'Day to report. Defaults to today (Asia/Karachi time).',
           },
         },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_sheet_orders',
+      description:
+        "Search Uzair's Google Sheet order ledger for customers, orders, products, phones, PostEx tracking numbers, delivery status, payments and profit. Use for any order/customer/parcel lookup. The sheet has NO order date column, so latest rows are not necessarily today's orders. Leave query empty for latest rows; use status to filter.",
+      parameters: {
+        type: 'object',
+        properties: {
+          query: {
+            type: 'string',
+            description:
+              'Customer name, product keyword, phone number, tracking number, or sheet row number. Leave empty to list latest orders.',
+          },
+          status: {
+            type: 'string',
+            enum: ['all', 'delivered', 'undelivered', 'returned', 'pending'],
+            description: 'Optional status filter. Defaults to all.',
+          },
+          limit: {
+            type: 'integer',
+            description: 'Maximum orders to return (1-30). Defaults to 8.',
+          },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_sheet_order',
+      description:
+        "Add a new order row to Uzair's Google Sheet. Use only when Uzair explicitly asks to add/save a new order. Required: customer, product, phone, and price (sale/COD). Do not invent missing values; ask Uzair. If the tool returns needs_setup, do not claim the order was saved.",
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'Customer full name.' },
+          product: { type: 'string', description: 'Product name/details.' },
+          phone: { type: 'string', description: 'Customer phone, e.g. 03001234567 or 3001234567.' },
+          price: { type: 'number', description: 'Sale price / COD amount (column B).' },
+          delivery: { type: 'number', description: 'Delivery charges (column C). Defaults to 0 if not given.' },
+          extra: { type: 'number', description: 'Extra deduction/discount (column I). Defaults to 0.' },
+          cost: { type: 'number', description: 'Product cost (column K), if known.' },
+          status: { type: 'string', description: 'Delivery status, e.g. UNDELIVED or DELIVERED. Defaults to UNDELIVED.' },
+          tracking: { type: 'string', description: 'PostEx tracking number, if any.' },
+          note: { type: 'string', description: 'Return/courier note (column F), if any.' },
+          aashi_note: { type: 'string', description: 'Optional note for the Aashi Note column (R).' },
+          city: { type: 'string', description: 'Customer city (column S), if known.' },
+          address: { type: 'string', description: 'Customer complete delivery address (column T), if known.' },
+        },
+        required: ['customer', 'product', 'phone', 'price'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_sheet_order',
+      description:
+        "Update an existing order in Uzair's Google Sheet after Uzair explicitly asks. Identify the order by sheet row, tracking number, phone or customer name. Only allowed order columns can be changed; deletion is not possible. If multiple orders match, ask Uzair which row. Change status, tracking, price or cost only on explicit request.",
+      parameters: {
+        type: 'object',
+        properties: {
+          order: {
+            type: 'string',
+            description: 'Order reference: sheet row number, tracking number, phone, or customer name.',
+          },
+          customer: { type: 'string', description: 'New customer name.' },
+          product: { type: 'string', description: 'New product.' },
+          phone: { type: 'string', description: 'New customer phone.' },
+          price: { type: 'number', description: 'New sale/COD price.' },
+          delivery: { type: 'number', description: 'New delivery charges.' },
+          extra: { type: 'number', description: 'New extra deduction.' },
+          cost: { type: 'number', description: 'New cost.' },
+          status: {
+            type: 'string',
+            description: 'New status, e.g. DELIVERED, UNDELIVED, RETURNED, CANCELLED.',
+          },
+          tracking: { type: 'string', description: 'New PostEx tracking number.' },
+          note: { type: 'string', description: 'New return/courier note.' },
+          aashi_note: { type: 'string', description: 'New Aashi note.' },
+          city: { type: 'string', description: 'New city.' },
+          address: { type: 'string', description: 'New delivery address.' },
+        },
+        required: ['order'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_order_followup',
+      description:
+        "Set a native timed reminder for Uzair to follow up on an order/customer, and log it in the Google Sheet 'Aashi Follow-ups' tab and the order's Aashi Note. Use for order follow-up reminders. Aashi only reminds Uzair; it never contacts the customer. Defaults to 24 hours from now if no time is given. If the sheet write setup is pending, the reminder is still created; report sheet_logged false honestly.",
+      parameters: {
+        type: 'object',
+        properties: {
+          order: {
+            type: 'string',
+            description: 'Order reference (row, tracking, phone, or customer name) when available.',
+          },
+          customer: { type: 'string', description: 'Customer name if no order reference is available.' },
+          hours_from_now: {
+            type: 'number',
+            description: 'Hours from now for the follow-up (e.g. 24 for kal, 48 for 2 din). Defaults to 24.',
+          },
+          due_at: {
+            type: 'string',
+            description: 'Exact follow-up time in ISO 8601 with +05:00, e.g. 2027-01-02T11:00:00+05:00. Use instead of hours_from_now when user gives a specific time.',
+          },
+          note: { type: 'string', description: 'What to follow up about, e.g. "Confirm delivery / ask about return".' },
+          speech_text: {
+            type: 'string',
+            description: 'Short natural reminder sentence Aashi will speak, in Urdu script.',
+          },
+        },
+        required: ['note'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_postex_status',
+      description:
+        'Check live PostEx API connection and pickup address availability. Use this whenever Uzair asks whether PostEx is connected or before claiming it is not available. Never say PostEx is not connected without checking.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'track_parcel',
+      description:
+        "Track a PostEx parcel live by tracking number or by a Google Sheet order reference (row/tracking/customer/phone). Read-only: it does not change the order or Google Sheet status. Use for 'parcel kahan hai', 'tracking check karo', or delivery status questions.",
+      parameters: {
+        type: 'object',
+        properties: {
+          tracking_number: { type: 'string', description: 'PostEx tracking number, if known.' },
+          order: {
+            type: 'string',
+            description: 'Google Sheet order reference (row, phone, tracking, or customer name) to look up its tracking number.',
+          },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'book_postex_parcel',
+      description:
+        "Book a PostEx shipment for an existing Google Sheet order. Only for orders with no tracking number that are not delivered, returned or cancelled. Collect any missing required details from Uzair first (city, complete delivery address, valid phone, COD/sale price, pieces). This tool refuses booking unless Uzair explicitly confirmed in the immediately preceding message after your confirmation question mentioning PostEx and the customer/row. On success it saves the tracking number and city/address to the sheet. If it returns needs_confirmation, ask Uzair the exact confirmation question and wait; after he says yes, call again with the same details. If a booking call errors or times out, do not retry blindly; ask Uzair to check the PostEx portal first.",
+      parameters: {
+        type: 'object',
+        properties: {
+          order: {
+            type: 'string',
+            description: 'Google Sheet order reference (row number, tracking, phone, or customer name).',
+          },
+          city: { type: 'string', description: 'Delivery city (optional if already saved on the sheet).' },
+          address: { type: 'string', description: 'Complete delivery address (optional if saved).' },
+          phone: { type: 'string', description: 'Customer phone in 03xxxxxxxxx format (optional if sheet phone is valid).' },
+          cod_amount: { type: 'number', description: 'COD amount (optional; defaults to sheet sale price).' },
+          pieces: { type: 'integer', description: 'Number of pieces. Defaults to 1.' },
+          customer_name: { type: 'string', description: 'Customer name if different from sheet.' },
+          order_detail: { type: 'string', description: 'Item description for PostEx; defaults to sheet product.' },
+          pickup_address_code: { type: 'string', description: 'PostEx pickup address code if multiple pickups exist.' },
+          order_ref_number: { type: 'string', description: 'PostEx order reference, defaults to SHEET-R<row>.' },
+        },
+        required: ['order'],
       },
     },
   },
@@ -797,6 +980,34 @@ export async function executeTool(
       const period: StatPeriod = periodArg === 'yesterday' ? 'yesterday' : 'today';
       const result = await getRavaluxeStats(period);
       return { result };
+    }
+
+    case 'search_sheet_orders': {
+      return { result: await searchSheetOrdersTool(args) };
+    }
+
+    case 'add_sheet_order': {
+      return { result: await addSheetOrderTool(args) };
+    }
+
+    case 'update_sheet_order': {
+      return { result: await updateSheetOrderTool(args) };
+    }
+
+    case 'add_order_followup': {
+      return { result: await addOrderFollowupTool(args) };
+    }
+
+    case 'get_postex_status': {
+      return { result: await getPostExStatusTool() };
+    }
+
+    case 'track_parcel': {
+      return { result: await trackParcelTool(args) };
+    }
+
+    case 'book_postex_parcel': {
+      return { result: await bookPostexParcelTool(args, context.history) };
     }
 
     case 'open_section': {

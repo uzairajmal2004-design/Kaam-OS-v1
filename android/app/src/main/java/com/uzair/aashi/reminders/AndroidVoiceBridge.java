@@ -26,6 +26,7 @@ public class AndroidVoiceBridge {
     private SpeechRecognizer recognizer;
     private boolean listening = false;
     private String pendingLang = null;
+    private int session = 0;
 
     public AndroidVoiceBridge(MainActivity activity) {
         this.activity = activity;
@@ -71,30 +72,36 @@ public class AndroidVoiceBridge {
         }
     }
 
+    void pauseForBackground() {
+        main.post(() -> {
+            pendingLang = null;
+            boolean wasListening = listening;
+            releaseRecognizer();
+            if (wasListening) {
+                emitError("aborted");
+                emitEnd();
+            }
+        });
+    }
+
     void destroy() {
-        if (recognizer != null) {
-            try {
-                recognizer.cancel();
-            } catch (Exception ignored) {
-            }
-            try {
-                recognizer.destroy();
-            } catch (Exception ignored) {
-            }
-            recognizer = null;
-        }
-        listening = false;
         pendingLang = null;
+        releaseRecognizer();
     }
 
     private void startInternal(String lang) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        if (!activity.isAppVisible()) {
+            emitError("aborted");
+            emitEnd();
+            return;
+        }
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             pendingLang = lang;
-            activity.requestPermissions(
+            activity.requestPermissionsTracked(
                     new String[]{Manifest.permission.RECORD_AUDIO},
                     REQUEST_MIC
             );
@@ -107,107 +114,129 @@ public class AndroidVoiceBridge {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        if (!activity.isAppVisible()) {
+            emitError("aborted");
+            emitEnd();
+            return;
+        }
         if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
             emitError("service-not-allowed");
             emitEnd();
             return;
         }
-        if (listening && recognizer != null) {
-            try {
-                recognizer.cancel();
-            } catch (Exception ignored) {
-            }
-            listening = false;
-        }
+        releaseRecognizer();
+        final int mySession = ++session;
         try {
-            ensureRecognizer();
-        } catch (Exception e) {
-            emitError("audio-capture");
-            emitEnd();
-            return;
-        }
+            final SpeechRecognizer sr = SpeechRecognizer.createSpeechRecognizer(activity);
+            recognizer = sr;
+            sr.setRecognitionListener(new RecognitionListener() {
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                    if (mySession != session) {
+                        return;
+                    }
+                    emitStart();
+                }
 
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-        );
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
-        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.getPackageName());
-        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 600L);
-        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 650L);
-        intent.putExtra(
-                RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
-                350L
-        );
+                @Override
+                public void onBeginningOfSpeech() {
+                }
 
-        listening = true;
-        try {
-            recognizer.startListening(intent);
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                }
+
+                @Override
+                public void onBufferReceived(byte[] buffer) {
+                }
+
+                @Override
+                public void onEndOfSpeech() {
+                }
+
+                @Override
+                public void onError(int error) {
+                    if (mySession != session) {
+                        return;
+                    }
+                    String code = mapError(error);
+                    releaseRecognizer();
+                    emitError(code);
+                    emitEnd();
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    if (mySession != session) {
+                        return;
+                    }
+                    List<String> list = results == null
+                            ? null
+                            : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    releaseRecognizer();
+                    emitList("onFinal", list);
+                    emitEnd();
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    if (mySession != session) {
+                        return;
+                    }
+                    List<String> list = partialResults == null
+                            ? null
+                            : partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) {
+                        emitList("onPartial", list);
+                    }
+                }
+
+                @Override
+                public void onEvent(int eventType, Bundle params) {
+                }
+            });
+
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            );
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.getPackageName());
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 600L);
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 650L);
+            intent.putExtra(
+                    RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,
+                    350L
+            );
+
+            listening = true;
+            sr.startListening(intent);
         } catch (Exception e) {
-            listening = false;
+            releaseRecognizer();
             emitError("audio-capture");
             emitEnd();
         }
     }
 
-    private void ensureRecognizer() {
-        if (recognizer != null) {
-            return;
+    private void releaseRecognizer() {
+        session++;
+        listening = false;
+        SpeechRecognizer sr = recognizer;
+        recognizer = null;
+        if (sr != null) {
+            try {
+                sr.cancel();
+            } catch (Exception ignored) {
+            }
+            try {
+                sr.destroy();
+            } catch (Exception ignored) {
+            }
         }
-        recognizer = SpeechRecognizer.createSpeechRecognizer(activity);
-        recognizer.setRecognitionListener(new RecognitionListener() {
-            @Override
-            public void onReadyForSpeech(Bundle params) {
-                emitStart();
-            }
-
-            @Override
-            public void onBeginningOfSpeech() {
-            }
-
-            @Override
-            public void onRmsChanged(float rmsdB) {
-            }
-
-            @Override
-            public void onBufferReceived(byte[] buffer) {
-            }
-
-            @Override
-            public void onEndOfSpeech() {
-            }
-
-            @Override
-            public void onError(int error) {
-                listening = false;
-                emitError(mapError(error));
-                emitEnd();
-            }
-
-            @Override
-            public void onResults(Bundle results) {
-                listening = false;
-                List<String> list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                emitList("onFinal", list);
-                emitEnd();
-            }
-
-            @Override
-            public void onPartialResults(Bundle partialResults) {
-                List<String> list = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (list != null && !list.isEmpty()) {
-                    emitList("onPartial", list);
-                }
-            }
-
-            @Override
-            public void onEvent(int eventType, Bundle params) {
-            }
-        });
     }
 
     private String mapError(int error) {
@@ -237,20 +266,14 @@ public class AndroidVoiceBridge {
             try {
                 recognizer.stopListening();
             } catch (Exception e) {
-                listening = false;
+                releaseRecognizer();
                 emitEnd();
             }
         }
     }
 
     private void abortInternal() {
-        listening = false;
-        if (recognizer != null) {
-            try {
-                recognizer.cancel();
-            } catch (Exception ignored) {
-            }
-        }
+        releaseRecognizer();
     }
 
     private void emitStart() {

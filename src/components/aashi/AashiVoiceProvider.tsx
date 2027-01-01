@@ -181,6 +181,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
   const hydratedRef = useRef(false);
   const mountedRef = useRef(false);
   const hiddenRef = useRef(false);
+  const nativeAppVisibleRef = useRef(true);
   const thinkingRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const recognitionRunRef = useRef(0);
@@ -447,7 +448,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     }
     restartTimerRef.current = window.setTimeout(() => {
       restartTimerRef.current = null;
-      if (!mountedRef.current || hiddenRef.current) return;
+      if (!mountedRef.current || hiddenRef.current || !nativeAppVisibleRef.current) return;
       if (modeRef.current !== target) return;
       if (activityRef.current !== 'listening') return;
       startRecognition(target);
@@ -484,7 +485,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     if (modeRef.current !== 'active') return;
     if (thinkingRef.current) return;
     setActivitySafe('listening');
-    if (!hiddenRef.current) startRecognition('active');
+    if (!hiddenRef.current && nativeAppVisibleRef.current) startRecognition('active');
   };
 
   const failMic = (message: string): void => {
@@ -547,7 +548,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
   const startRecognition = (target: 'standby' | 'active'): void => {
     if (typeof window === 'undefined') return;
     if (!supportedRef.current || !mountedRef.current) return;
-    if (hiddenRef.current) return;
+    if (hiddenRef.current || !nativeAppVisibleRef.current) return;
     if (modeRef.current !== target || activityRef.current !== 'listening') return;
 
     const Recognition = getSpeechRecognitionConstructor();
@@ -1022,6 +1023,7 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
       }
       if (
         mountedRef.current &&
+        nativeAppVisibleRef.current &&
         modeRef.current !== 'off' &&
         activityRef.current === 'listening'
       ) {
@@ -1030,6 +1032,44 @@ export function AashiVoiceProvider({ children }: { children: ReactNode }) {
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
+  // Android WebView can stay "visible" while the Activity is backgrounded.
+  useEffect(() => {
+    if (!hydrated) return;
+    const onNativeAppVisibility = (event: Event) => {
+      const detail = (event as CustomEvent<{ appVisible?: unknown }>).detail;
+      if (!detail || typeof detail.appVisible !== 'boolean') return;
+      const appVisible = detail.appVisible;
+      const wasVisible = nativeAppVisibleRef.current;
+      nativeAppVisibleRef.current = appVisible;
+      if (!appVisible) {
+        if (wasVisible) {
+          if (apiAbortRef.current) {
+            apiAbortRef.current.abort();
+            apiAbortRef.current = null;
+          }
+          thinkingRef.current = false;
+          invalidateSpeech();
+          cancelRecognitionInternal();
+          if (modeRef.current !== 'off') setActivitySafe('listening');
+        }
+        return;
+      }
+      if (
+        !wasVisible &&
+        mountedRef.current &&
+        !hiddenRef.current &&
+        modeRef.current !== 'off' &&
+        activityRef.current === 'listening'
+      ) {
+        startRecognition(modeRef.current === 'active' ? 'active' : 'standby');
+      }
+    };
+    window.addEventListener('aashi-background-listening-change', onNativeAppVisibility);
+    return () =>
+      window.removeEventListener('aashi-background-listening-change', onNativeAppVisibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
 

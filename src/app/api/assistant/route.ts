@@ -1,5 +1,5 @@
 import { AssistantError, runAssistant, type ChatMessage } from '@/lib/assistant/agent';
-import { isLoggedIn } from '@/lib/auth';
+import { isRequestAuthorized } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ function jsonError(error: string, status: number): Response {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!(await isLoggedIn())) {
+  if (!isRequestAuthorized(request)) {
     return jsonError(AUTH_ERROR, 401);
   }
 

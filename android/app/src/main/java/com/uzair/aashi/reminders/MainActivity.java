@@ -7,6 +7,7 @@ import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -38,7 +39,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -58,12 +62,14 @@ public class MainActivity extends Activity {
     private static final int REQUEST_FILE_CHOOSER = 1004;
     private static final int REQUEST_STORAGE_CAMERA = 1005;
     private static final int REQUEST_STORAGE_DOWNLOAD = 1006;
+    private static final int REQUEST_WAKE_PERMISSIONS = 1007;
     private static final int MEDIA_SOURCE_PICK = 1;
     private static final int MEDIA_SOURCE_CAMERA_PHOTO = 2;
     private static final int MEDIA_SOURCE_CAMERA_VIDEO = 3;
     private static final int CAMERA_ACTION_NONE = 0;
     private static final int CAMERA_ACTION_PHOTO = 1;
     private static final int CAMERA_ACTION_VIDEO = 2;
+    private static volatile WeakReference<MainActivity> activeActivity = new WeakReference<>(null);
 
     private WebView webView;
     private View errorView;
@@ -80,10 +86,15 @@ public class MainActivity extends Activity {
     private String pendingDownloadUserAgent;
     private String pendingDownloadFileName;
     private String pendingDownloadMimeType;
+    private boolean activityVisible = false;
+    private boolean permissionRequestInFlight = false;
+    private boolean pendingWakeEnable = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activeActivity = new WeakReference<>(this);
+        WakeWordService.setAppVisible(this, true);
         configureWindow();
 
         FrameLayout container = new FrameLayout(this);
@@ -123,6 +134,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        activityVisible = true;
+        WakeWordService.setAppVisible(this, true);
         if (webView != null) {
             webView.onResume();
         }
@@ -130,10 +143,18 @@ public class MainActivity extends Activity {
             BackgroundSync.schedule(this);
             ReminderService.start(this);
         }
+        syncWakeOnResume();
     }
 
     @Override
     protected void onPause() {
+        if (!permissionRequestInFlight) {
+            activityVisible = false;
+            if (voiceBridge != null) {
+                voiceBridge.pauseForBackground();
+            }
+            WakeWordService.setAppVisible(this, false);
+        }
         if (webView != null) {
             webView.onPause();
         }
@@ -154,6 +175,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        MainActivity current = activeActivity.get();
+        if (current == this) {
+            activeActivity = new WeakReference<>(null);
+        }
         cancelFileChooser();
         pendingDownloadUrl = null;
         if (pendingWebPermission != null) {
@@ -196,6 +221,10 @@ public class MainActivity extends Activity {
             return;
         }
         Prefs.saveToken(this, token, expiresInSeconds);
+        if (Prefs.getWakeError(this).startsWith("Session khatam")) {
+            Prefs.clearWakeError(this);
+            WakeWordService.notifyStateChanged(this);
+        }
 
         if (!Prefs.isSetupPrompted(this)) {
             Prefs.markSetupPrompted(this);
@@ -217,6 +246,112 @@ public class MainActivity extends Activity {
 
     boolean isRemindersEnabled() {
         return Prefs.isEnabled(this) && Prefs.hasValidToken(this);
+    }
+
+    boolean isAppVisible() {
+        return activityVisible;
+    }
+
+    void requestPermissionsTracked(String[] permissions, int requestCode) {
+        permissionRequestInFlight = true;
+        requestPermissions(permissions, requestCode);
+    }
+
+    void setBackgroundListeningEnabled(boolean enabled) {
+        if (!enabled) {
+            pendingWakeEnable = false;
+            Prefs.setWakeEnabled(this, false);
+            Prefs.clearWakeError(this);
+            WakeWordService.stop(this);
+            WakeWordService.notifyStateChanged(this);
+            return;
+        }
+        String message = null;
+        if (!Prefs.hasValidToken(this)) {
+            message = "Session khatam ho gaya. Dobara login karein.";
+        } else if (!WakeWordService.isSupported(this)) {
+            message = "Is device par background voice input support nahi hai.";
+        }
+        if (message != null) {
+            Prefs.setWakeEnabled(this, false);
+            Prefs.setWakeError(this, message);
+            WakeWordService.notifyStateChanged(this);
+            return;
+        }
+        List<String> missing = new ArrayList<>();
+        if (!WakeWordService.hasMicPermission(this)) {
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !WakeWordService.hasNotificationPermission(this)) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!missing.isEmpty()) {
+            pendingWakeEnable = true;
+            Prefs.clearWakeError(this);
+            requestPermissionsTracked(missing.toArray(new String[0]), REQUEST_WAKE_PERMISSIONS);
+            return;
+        }
+        enableBackgroundListeningNow();
+    }
+
+    private void enableBackgroundListeningNow() {
+        pendingWakeEnable = false;
+        Prefs.setWakeEnabled(this, true);
+        Prefs.clearWakeError(this);
+        WakeWordService.setAppVisible(this, true);
+        WakeWordService.start(this);
+        WakeWordService.notifyStateChanged(this);
+    }
+
+    private void syncWakeOnResume() {
+        if (!Prefs.isWakeEnabled(this)) {
+            WakeWordService.notifyStateChanged(this);
+            return;
+        }
+        String message = null;
+        if (!Prefs.hasValidToken(this)) {
+            message = "Session khatam ho gaya. Dobara login karein.";
+        } else if (!WakeWordService.isSupported(this)) {
+            message = "Is device par background voice input support nahi hai.";
+        } else if (!WakeWordService.hasMicPermission(this)) {
+            message = "Microphone permission nahi mili. Background listening ke liye microphone allow karein.";
+        } else if (!WakeWordService.hasNotificationPermission(this)) {
+            message = "Notifications permission nahi mili. Background listening ke liye notifications allow karein.";
+        }
+        if (message != null) {
+            Prefs.setWakeEnabled(this, false);
+            Prefs.setWakeError(this, message);
+            WakeWordService.stop(this);
+            WakeWordService.notifyStateChanged(this);
+            return;
+        }
+        WakeWordService.start(this);
+        WakeWordService.notifyStateChanged(this);
+    }
+
+    static void notifyBackgroundListeningChanged(Context context) {
+        MainActivity activity = activeActivity == null ? null : activeActivity.get();
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                activity.dispatchBackgroundListeningChanged();
+            }
+        });
+    }
+
+    private void dispatchBackgroundListeningChanged() {
+        WebView view = webView;
+        if (view == null) {
+            return;
+        }
+        String state = WakeWordService.getStateJson(this);
+        String script = "(function(){var s=JSON.parse(" + JSONObject.quote(state) + ");"
+                + "window.__aashiBackgroundListeningState=s;"
+                + "try{window.dispatchEvent(new CustomEvent('aashi-background-listening-change',{detail:s}));}catch(e){}})();";
+        view.evaluateJavascript(script, null);
     }
 
     private void configureWindow() {
@@ -273,6 +408,7 @@ public class MainActivity extends Activity {
                 }
                 hideError();
                 handlePageFinished(url);
+                dispatchBackgroundListeningChanged();
             }
 
             @Override
@@ -381,13 +517,33 @@ public class MainActivity extends Activity {
             return;
         }
         pendingWebPermission = request;
-        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_WEB_MIC);
+        requestPermissionsTracked(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_WEB_MIC);
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        permissionRequestInFlight = false;
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (requestCode == REQUEST_WAKE_PERMISSIONS) {
+            boolean shouldEnable = pendingWakeEnable;
+            pendingWakeEnable = false;
+            if (!shouldEnable) {
+                return;
+            }
+            if (WakeWordService.hasMicPermission(this)
+                    && WakeWordService.hasNotificationPermission(this)) {
+                enableBackgroundListeningNow();
+            } else {
+                String message = !WakeWordService.hasMicPermission(this)
+                        ? "Microphone permission nahi mili. Background listening ke liye microphone allow karein."
+                        : "Notifications permission nahi mili. Background listening ke liye notifications allow karein.";
+                Prefs.setWakeEnabled(this, false);
+                Prefs.setWakeError(this, message);
+                WakeWordService.notifyStateChanged(this);
+            }
+            return;
+        }
         if (requestCode == REQUEST_WEB_MIC) {
             PermissionRequest pending = pendingWebPermission;
             pendingWebPermission = null;
@@ -638,7 +794,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             pendingCameraAction = action;
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE_CAMERA);
+            requestPermissionsTracked(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE_CAMERA);
             return;
         }
         if (action == CAMERA_ACTION_PHOTO) {
@@ -810,7 +966,7 @@ public class MainActivity extends Activity {
             pendingDownloadUserAgent = userAgent;
             pendingDownloadFileName = fileName;
             pendingDownloadMimeType = mimeType;
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE_DOWNLOAD);
+            requestPermissionsTracked(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE_DOWNLOAD);
             return;
         }
         startDownload(url, userAgent, fileName, mimeType, true);
